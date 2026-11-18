@@ -32,6 +32,50 @@ The primary analysis will use simulated binary outcomes with target event rates 
 
 The planned real-data benchmark is the *Credit Card Fraud Detection* dataset released by the Machine Learning Group at the Université libre de Bruxelles. It contains 284,807 transactions from European cardholders over two days in September 2013, of which 492 (about 0.17%) are labeled fraudulent. The predictors include 28 features derived from principal component analysis, transaction time measured relative to the first recorded transaction, and transaction amount. This dataset provides a real-world comparison at a lower event prevalence than any of the simulation settings [@ulb_fraud; @dalpoz2015].
 
+# EDA & Preliminary Results
+
+## Experimental setup
+
+The study is in the pre-experiment design phase. No empirical model outputs have been generated yet.
+
+Predictors ($X$) will be drawn from a fixed distribution. The simulation will hold the total sample size, predictor set, predictor effects, and train–test split design constant across four target event rates (20%, 10%, 5%, and 1%). The intercept in $P(Y=1\mid X)$ will determine the target prevalence. All four models will use identical training and test sets within each repetition.
+
+Each prevalence regime will have 50–100 Monte Carlo repetitions. Performance will be summarized using means and confidence intervals across repetitions. Planned visualizations include precision–recall (PR) curves with prevalence-specific random baselines, threshold-sensitivity curves, and calibration plots.
+
+## Expected model behavior
+
+| Model | Role in the comparison | Expected behavior at 1% prevalence |
+|---|---|---|
+| Logistic regression | Linear statistical baseline | May match or outperform more flexible models when the true log-odds are linear. Finite-sample estimates can underestimate rare-event probabilities [@king2001]. |
+| Random forest | Bagged nonlinear tree ensemble | Can capture interactions and reduce the instability of individual trees. Calibration of its raw probabilities may vary. |
+| XGBoost | Sequential gradient-boosted tree ensemble | Can capture nonlinear relationships but may overfit when positive examples are scarce. Its predicted probabilities will be checked for calibration. |
+| Multilayer perceptron | Flexible neural network | Can represent complex relationships. Its sample-size and tuning demands may limit gains on tabular data with few positive examples. |
+
+At 1% prevalence, an all-negative classifier achieves 99% accuracy and zero recall. At a comparable true-positive and false-positive rate, lower prevalence leaves fewer true positives relative to false positives, reducing precision. PR AUC may therefore decline as events become rarer, even if ranking performance measured by ROC AUC remains similar.
+
+# Discussion
+
+## Strengths of the design
+
+- **Controlled simulation.** Varying the intercept while holding the predictor distribution and predictor effects fixed isolates changes in prevalence from changes in feature structure.
+- **Multiple measures of performance.** ROC AUC and PR AUC evaluate ranking. Precision, recall, and F1 describe decisions at a chosen threshold. The Brier score measures probability error, and calibration plots show where estimated risk differs from observed event frequency.
+- **Consistent model comparison.** The primary comparison uses shared splits and excludes class weighting and resampling, including SMOTE. This keeps imbalance corrections from complicating comparisons among model families.
+
+## Limitations and methodological considerations
+
+- **Prevalence and positive counts.** At a fixed sample size, lowering prevalence also reduces the number of positive training examples. Report positive counts alongside prevalence because two datasets with the same event rate can provide very different amounts of positive training data.
+- **Moving PR baseline.** The random-ranking precision baseline equals event prevalence, while the random-ranking ROC AUC baseline is 0.5. Interpret PR AUC at each prevalence against its corresponding baseline [@saito2015].
+- **Decision thresholds.** At a 1% event rate, a predicted probability of 15% is 15 times the overall event rate, yet a 0.5 threshold classifies it as negative. Report how precision, recall, and F1 change across thresholds alongside PR AUC and the Brier score.
+- **Generalizability.** A controlled simulation may omit missing data, measurement noise, and distribution shifts found in real-world rare-event prediction.
+
+# Future Work
+
+1. **Run the logistic regression baseline.** Finish the synthetic data generator and run 50–100 repetitions at each of the four prevalence levels to establish reference discrimination and calibration curves.
+2. **Evaluate the remaining models.** Fit random forest, XGBoost, and the multilayer perceptron on the same splits as logistic regression and compare ranking, threshold-dependent performance, and calibration.
+3. **Test nonlinear data-generating processes.** Introduce nonlinear feature effects and interactions to check whether gains from more flexible models depend on the underlying relationship.
+4. **Evaluate imbalance corrections.** In a secondary experiment, compare class weighting and resampling with the primary models and assess whether post-hoc calibration changes the tradeoffs between classification and probability accuracy.
+5. **Validate on real data.** Apply the same model comparison and evaluation measures to the credit card fraud dataset described above to assess how well the simulation findings transfer.
+
 # References {.unnumbered}
 
 ::: {#refs}
