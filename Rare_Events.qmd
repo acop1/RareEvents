@@ -3,27 +3,36 @@ title: "Can Machine Learning Models Reliably Predict Rare Events?"
 format:
   html:
     toc: true
-    code-fold: true
-jupyter: python3
+    number-sections: true
+bibliography: references.bib
+link-citations: true
+execute:
+  echo: false
 ---
 
-## Quarto
+# Introduction
 
-Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+Fraudulent transactions, equipment failures, and certain medical diagnoses occur infrequently, yet missing them can have serious consequences. Low event prevalence can also make a weak classifier look accurate. If 1% of transactions are fraudulent, a classifier that labels every transaction as legitimate achieves 99% accuracy while detecting none of the fraud. Even a classifier with a low false-positive rate can generate more false alarms than correct alerts when legitimate transactions are much more common.
 
-## Running Code
+This project asks how a decline in event prevalence affects the reliability of predictions and whether more flexible models improve on logistic regression. The primary analysis examines logistic regression as the event rate decreases. Random forests, XGBoost, and a multilayer perceptron provide comparisons that can capture nonlinear relationships and interactions.
 
-When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+Reliability has three practical meanings in this study. At a chosen decision threshold, recall measures how many actual events are detected, and precision measures how many alerts correspond to actual events. Across thresholds, precision–recall curves show the tradeoff between these two measures. Calibration addresses whether predicted probabilities agree with observed event frequencies. For example, among transactions assigned a 10% fraud risk, approximately 10% should be fraudulent if the model is well calibrated at that risk level.
 
-```{r}
-1 + 1
-```
+# Background
 
-You can add options to executable code like this
+## Statistical and machine learning resources
 
-```{r}
-#| echo: false
-2 * 2
-```
+*The Elements of Statistical Learning* and *An Introduction to Statistical Learning: With Applications in Python* provide the foundations for logistic regression, tree ensembles, and neural networks [@hastie2009; @james2023]. King and Zeng show that standard logistic regression can underestimate rare-event probabilities in finite samples. He and Garcia review how class imbalance affects model training and evaluation. Together, these studies motivate examining both probability estimates and classification performance [@king2001; @he2009]. Chen and Guestrin describe XGBoost, the boosted-tree method planned for the model comparison [@chen2016].
 
-The `echo: false` option disables the printing of code (only output is displayed).
+Saito and Rehmsmeier explain why precision–recall analysis is informative for imbalanced data. The precision–recall baseline for random ranking equals the event prevalence, so the area under the precision–recall curve will be interpreted against the corresponding baseline at each event rate [@saito2015]. Calibration plots will assess agreement between predicted and observed risks, and the Brier score will summarize overall probability error as the mean squared difference between predicted probabilities and binary outcomes. The analysis will use scikit-learn to fit the logistic regression, random forest, and multilayer perceptron models and to evaluate all four models [@sklearn].
+
+## Datasets
+
+The primary analysis will use simulated binary outcomes with target event rates of 20%, 10%, 5%, and 1%. The simulations will vary the intercept in the outcome model while holding the predictor distribution, predictor effects, and total sample size fixed. Within each simulation, all models will use the same training and test sets. Repeating the simulations will show how much performance varies across samples.
+
+The planned real-data benchmark is the *Credit Card Fraud Detection* dataset released by the Machine Learning Group at the Université libre de Bruxelles. It contains 284,807 transactions from European cardholders over two days in September 2013, of which 492 (about 0.17%) are labeled fraudulent. The predictors include 28 features derived from principal component analysis, transaction time measured relative to the first recorded transaction, and transaction amount. This dataset provides a real-world comparison at a lower event prevalence than any of the simulation settings [@ulb_fraud; @dalpoz2015].
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
