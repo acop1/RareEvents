@@ -6,8 +6,9 @@ format:
     number-sections: true
 bibliography: references.bib
 link-citations: true
+engine: knitr
 execute:
-  echo: false
+  echo: true
 ---
 
 # Introduction
@@ -30,7 +31,7 @@ This project asks what happens to model performance as events become rarer. The 
 
 Chen and Guestrin introduce XGBoost, which builds decision trees one at a time. Each new tree is added to improve the predictions made by the trees already in the model. This gives us a way to compare two approaches to using trees. XGBoost builds them in sequence, while a random forest averages predictions from separately built trees [@chen2016].
 
-The scikit-learn user guide covers the Python tools we will use to fit logistic regression, random forests, and the neural network. It also explains how to check predicted probabilities and calculate measures such as precision, recall, and the Brier score. We will use the same measures for all four models so their results can be compared directly [@sklearn].
+The analysis uses R. The logistic regression baseline is fit with `glm()`, and the same test-set evaluation will be used for the other models.
 
 ## Rare events and model evaluation
 
@@ -52,7 +53,7 @@ Dal Pozzolo and colleagues used this fraud dataset to study what happens when so
 
 ## Experimental setup
 
-The study is in the pre-experiment design phase. No empirical model outputs have been generated yet.
+The pilot below runs one seeded simulation and fits the logistic regression baseline. The full Monte Carlo comparison is planned as a follow-up.
 
 Predictors ($X$) will be drawn from a fixed distribution. The simulation will hold the total sample size, predictor set, predictor effects, and train–test split design constant across four target event rates (20%, 10%, 5%, and 1%). The intercept in $P(Y=1\mid X)$ will determine the target prevalence. All four models will use identical training and test sets within each repetition.
 
@@ -69,6 +70,192 @@ Each prevalence regime will have 50–100 Monte Carlo repetitions. Performance w
 
 At 1% prevalence, an all-negative classifier achieves 99% accuracy and zero recall. At a comparable true-positive and false-positive rate, lower prevalence leaves fewer true positives relative to false positives, reducing precision. PR AUC may therefore decline as events become rarer, even if ranking performance measured by ROC AUC remains similar.
 
+## Synthetic data
+
+The pilot uses 5,000 observations per target rate, with an 80/20 train–test split. The five predictors are independent standard normal draws. The fifth predictor has zero effect on the outcome. Each target rate uses the same predictors, split, and uniform draws so that changing the intercept is the only change to the outcome model. The intercept matches the mean event probability to the target. The observed event rate varies because the outcomes are sampled.
+
+```{r}
+#| label: generate-synthetic-data
+
+simulate_repetition <- function(n = 5000L) {
+  targets <- c(0.20, 0.10, 0.05, 0.01)
+  effects <- c(1, -0.8, 0.6, 0.4, 0)
+  x <- matrix(rnorm(n * length(effects)), nrow = n)
+  colnames(x) <- paste0("x", seq_along(effects))
+  score <- drop(x %*% effects)
+  split <- rep("train", n)
+  split[sample.int(n, n %/% 5L)] <- "test"
+  draws <- runif(n)
+
+  lapply(targets, function(target) {
+    target_log_odds <- qlogis(target)
+    intercept <- uniroot(
+      function(a) mean(plogis(a + score)) - target,
+      interval = target_log_odds - c(max(score), min(score))
+    )$root
+
+    data.frame(
+      target_prevalence = target,
+      sample_id = seq_len(n),
+      split = split,
+      x,
+      event = as.integer(draws < plogis(intercept + score))
+    )
+  })
+}
+
+set.seed(42)
+pilot_data <- simulate_repetition()
+```
+
+## Logistic regression pilot
+
+Each model estimates event probabilities from the training rows using all five predictors. We evaluate ranking with ROC AUC and average precision (AP), which weights precision by the increase in recall at each score threshold. We compare the model's Brier score with a constant prediction equal to the training event rate. Precision at 0.5 is undefined if the model raises no alerts.
+
+```{r}
+#| label: fit-logistic-baseline
+
+evaluate_baseline <- function(data) {
+  train <- subset(data, split == "train")
+  test <- subset(data, split == "test")
+  if (length(unique(train$event)) != 2L || length(unique(test$event)) != 2L) {
+    stop("Both splits need positive and negative observations.")
+  }
+
+  model <- glm(event ~ x1 + x2 + x3 + x4 + x5, data = train, family = binomial())
+  probability <- predict(model, newdata = test, type = "response")
+  flagged <- probability >= 0.5
+  positive <- test$event == 1L
+  n_positive <- sum(positive)
+  n_negative <- sum(!positive)
+
+  # Group tied scores so each point corresponds to a distinct threshold.
+  ranked <- order(probability, decreasing = TRUE)
+  threshold_ends <- cumsum(rle(probability[ranked])$lengths)
+  true_positive <- cumsum(positive[ranked])[threshold_ends]
+  recall <- true_positive / n_positive
+  precision <- true_positive / threshold_ends
+
+  # Average ranks give half credit to tied positive–negative pairs.
+  positive_rank_sum <- sum(rank(probability)[positive])
+  roc_auc <- (positive_rank_sum - n_positive * (n_positive + 1) / 2) /
+    (n_positive * n_negative)
+
+  list(
+    metrics = data.frame(
+      target_prevalence = data$target_prevalence[1],
+      test_prevalence = mean(positive),
+      test_positives = n_positive,
+      roc_auc = roc_auc,
+      average_precision = sum(diff(c(0, recall)) * precision),
+      brier_score = mean((probability - test$event)^2),
+      constant_brier_score = mean((mean(train$event) - test$event)^2),
+      alerts_at_0_5 = sum(flagged),
+      precision_at_0_5 = if (any(flagged)) mean(positive[flagged]) else NA_real_,
+      recall_at_0_5 = sum(flagged & positive) / n_positive
+    ),
+    recall = recall,
+    precision = precision
+  )
+}
+
+pilot_results <- lapply(pilot_data, evaluate_baseline)
+metrics <- do.call(rbind, lapply(pilot_results, function(result) result$metrics))
+
+knitr::kable(
+  metrics, digits = 3,
+  col.names = c(
+    "Target rate", "Test rate", "Test events", "ROC AUC", "AP", "Brier",
+    "Constant Brier", "Alerts at 0.5", "Precision at 0.5", "Recall at 0.5"
+  ),
+  caption = "Held-out logistic regression performance in one simulation repetition."
+)
+```
+
+```{r}
+#| label: fig-precision-recall
+#| fig-cap: "Precision–recall curves for the logistic regression pilot. Dashed lines show the observed test event rate in each regime."
+#| fig-width: 8
+#| fig-height: 7
+
+old_par <- par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+for (result in pilot_results) {
+  plot(
+    c(0, result$recall), c(1, result$precision), type = "S",
+    xlim = c(0, 1), ylim = c(0, 1), lwd = 2, col = "#17647A",
+    xlab = "Recall", ylab = "Precision",
+    main = sprintf("%.0f%% target prevalence", 100 * result$metrics$target_prevalence)
+  )
+  abline(h = result$metrics$test_prevalence, lty = 2, col = "gray40")
+}
+invisible(par(old_par))
+```
+
+
+## Logistic regression across 50 simulations
+
+We repeat the logistic regression comparison 50 times. Within each repetition,
+the four prevalence levels share the same predictors and train–test split.
+The table reports means and 95% Monte Carlo confidence intervals for those means.
+
+```{r}
+#| label: summarize-logistic-repetitions
+
+set.seed(2026)
+n_repetitions <- 50L
+
+simulation_metrics <- do.call(rbind, lapply(seq_len(n_repetitions), function(run) {
+  datasets <- simulate_repetition()
+
+  do.call(rbind, lapply(datasets, function(dataset) {
+    metrics <- evaluate_baseline(dataset)$metrics
+    metrics$repetition <- run
+    metrics$brier_difference <- metrics$brier_score - metrics$constant_brier_score
+    metrics$zero_alerts <- as.integer(metrics$alerts_at_0_5 == 0L)
+    metrics
+  }))
+}))
+
+mean_and_ci <- function(values, bounds = c(-Inf, Inf)) {
+  estimate <- mean(values)
+  standard_error <- sd(values) / sqrt(length(values))
+  margin <- qt(0.975, df = length(values) - 1L) * standard_error
+
+  sprintf(
+    "%.3f [%.3f, %.3f]",
+    estimate,
+    max(bounds[1], estimate - margin),
+    min(bounds[2], estimate + margin)
+  )
+}
+
+summary_table <- do.call(rbind, lapply(c(0.20, 0.10, 0.05, 0.01), function(target) {
+  runs <- subset(simulation_metrics, target_prevalence == target)
+  unit_interval <- c(0, 1)
+
+  data.frame(
+    "Target rate" = sprintf("%.0f%%", 100 * target),
+    "Test event rate" = mean_and_ci(runs$test_prevalence, unit_interval),
+    "ROC AUC" = mean_and_ci(runs$roc_auc, unit_interval),
+    "Average precision" = mean_and_ci(runs$average_precision, unit_interval),
+    "Brier score" = mean_and_ci(runs$brier_score, unit_interval),
+    "Brier difference" = mean_and_ci(runs$brier_difference, c(-1, 1)),
+    "Recall at 0.5" = mean_and_ci(runs$recall_at_0_5, unit_interval),
+    "Runs with zero alerts" = sprintf("%d / %d", sum(runs$zero_alerts), nrow(runs)),
+    check.names = FALSE
+  )
+}))
+
+knitr::kable(
+  summary_table,
+  caption = "Mean held-out performance and approximate 95% Monte Carlo confidence intervals across 50 repetitions."
+)
+```
+
+The test event rate is the random-ranking reference for average precision.
+A negative Brier difference means logistic regression had lower probability
+error than predicting the training event rate for every test observation.
+The zero-alert count shows how often the 0.5 cutoff flagged nobody.
 # Discussion
 
 ## Strengths of the design
@@ -86,10 +273,12 @@ At 1% prevalence, an all-negative classifier achieves 99% accuracy and zero reca
 
 # Future Work
 
-1. **Run the logistic regression baseline.** Finish the synthetic data generator and run 50–100 repetitions at each of the four prevalence levels to establish reference discrimination and calibration curves.
-2. **Evaluate the remaining models.** Fit random forest, XGBoost, and the multilayer perceptron on the same splits as logistic regression and compare ranking, threshold-dependent performance, and calibration.
-3. **Test nonlinear data-generating processes.** Introduce nonlinear feature effects and interactions to check whether gains from more flexible models depend on the underlying relationship.
-4. **Evaluate imbalance corrections.** In a secondary experiment, compare class weighting and resampling with the primary models and assess whether post-hoc calibration changes the tradeoffs between classification and probability accuracy.
+The logistic regression baseline is complete for 50 simulation repetitions at each of the four target event rates. It provides a reference for the remaining experiments.
+
+1. **Evaluate the remaining models.** Fit random forest first, then XGBoost and the multilayer perceptron. Use the same simulated datasets and train–test splits as logistic regression. Summarize differences in held-out performance within each repetition and prevalence level.
+2. **Assess calibration and decision thresholds.** Add calibration plots that compare predicted risks with observed event frequencies, including counts to show how much data supports each estimate. Use precision–recall curves to examine how changing the cutoff affects detection and alert volume. If selecting a cutoff for evaluation, choose it using training data and evaluate it on the test split.
+3. **Test nonlinear data-generating processes.** Introduce nonlinear feature effects and interactions while keeping sample size and target prevalence fixed. Check whether the more flexible models gain an advantage over logistic regression.
+4. **Evaluate imbalance corrections.** In a secondary experiment, apply class weighting or resampling to the training data and compare with the original models on the same test sets. Assess whether post-hoc calibration improves probability estimates.
 5. **Validate on real data.** Apply the same model comparison and evaluation measures to the credit card fraud dataset described above to assess how well the simulation findings transfer.
 
 # References {.unnumbered}
