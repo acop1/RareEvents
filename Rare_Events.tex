@@ -1,0 +1,999 @@
+% Options for packages loaded elsewhere
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+%
+\documentclass[
+  letterpaper,
+  DIV=11,
+  numbers=noendperiod]{scrartcl}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+% Make \paragraph and \subparagraph free-standing
+\makeatletter
+\ifx\paragraph\undefined\else
+  \let\oldparagraph\paragraph
+  \renewcommand{\paragraph}{
+    \@ifstar
+      \xxxParagraphStar
+      \xxxParagraphNoStar
+  }
+  \newcommand{\xxxParagraphStar}[1]{\oldparagraph*{#1}\mbox{}}
+  \newcommand{\xxxParagraphNoStar}[1]{\oldparagraph{#1}\mbox{}}
+\fi
+\ifx\subparagraph\undefined\else
+  \let\oldsubparagraph\subparagraph
+  \renewcommand{\subparagraph}{
+    \@ifstar
+      \xxxSubParagraphStar
+      \xxxSubParagraphNoStar
+  }
+  \newcommand{\xxxSubParagraphStar}[1]{\oldsubparagraph*{#1}\mbox{}}
+  \newcommand{\xxxSubParagraphNoStar}[1]{\oldsubparagraph{#1}\mbox{}}
+\fi
+\makeatother
+
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\usepackage{framed}
+\definecolor{shadecolor}{RGB}{241,243,245}
+\newenvironment{Shaded}{\begin{snugshade}}{\end{snugshade}}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.40,0.45,0.13}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\BuiltInTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.13,0.47,0.30}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{\textit{#1}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{\textit{#1}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\ExtensionTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.28,0.35,0.67}{#1}}
+\newcommand{\ImportTok}[1]{\textcolor[rgb]{0.00,0.46,0.62}{#1}}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.68,0.00,0.00}{#1}}
+\newcommand{\RegionMarkerTok}[1]{\textcolor[rgb]{0.00,0.23,0.31}{#1}}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{#1}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.13,0.47,0.30}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.13,0.47,0.30}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.07,0.07,0.07}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.13,0.47,0.30}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.37,0.37,0.37}{\textit{#1}}}
+
+\usepackage{longtable,booktabs,array}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+
+
+% definitions for citeproc citations
+\NewDocumentCommand\citeproctext{}{}
+\NewDocumentCommand\citeproc{mm}{%
+  \begingroup\def\citeproctext{#2}\cite{#1}\endgroup}
+\makeatletter
+ % allow citations to break across lines
+ \let\@cite@ofmt\@firstofone
+ % avoid brackets around text for \cite:
+ \def\@biblabel#1{}
+ \def\@cite#1#2{{#1\if@tempswa , #2\fi}}
+\makeatother
+\newlength{\cslhangindent}
+\setlength{\cslhangindent}{1.5em}
+\newlength{\csllabelwidth}
+\setlength{\csllabelwidth}{3em}
+\newenvironment{CSLReferences}[2] % #1 hanging-indent, #2 entry-spacing
+ {\begin{list}{}{%
+  \setlength{\itemindent}{0pt}
+  \setlength{\leftmargin}{0pt}
+  \setlength{\parsep}{0pt}
+  % turn on hanging indent if param 1 is 1
+  \ifodd #1
+   \setlength{\leftmargin}{\cslhangindent}
+   \setlength{\itemindent}{-1\cslhangindent}
+  \fi
+  % set entry spacing
+  \setlength{\itemsep}{#2\baselineskip}}}
+ {\end{list}}
+\usepackage{calc}
+\newcommand{\CSLBlock}[1]{\hfill\break\parbox[t]{\linewidth}{\strut\ignorespaces#1\strut}}
+\newcommand{\CSLLeftMargin}[1]{\parbox[t]{\csllabelwidth}{\strut#1\strut}}
+\newcommand{\CSLRightInline}[1]{\parbox[t]{\linewidth - \csllabelwidth}{\strut#1\strut}}
+\newcommand{\CSLIndent}[1]{\hspace{\cslhangindent}#1}
+
+
+
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+
+
+
+ 
+
+
+\KOMAoption{captions}{tableheading}
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\AtBeginDocument{%
+\ifdefined\contentsname
+  \renewcommand*\contentsname{Table of contents}
+\else
+  \newcommand\contentsname{Table of contents}
+\fi
+\ifdefined\listfigurename
+  \renewcommand*\listfigurename{List of Figures}
+\else
+  \newcommand\listfigurename{List of Figures}
+\fi
+\ifdefined\listtablename
+  \renewcommand*\listtablename{List of Tables}
+\else
+  \newcommand\listtablename{List of Tables}
+\fi
+\ifdefined\figurename
+  \renewcommand*\figurename{Figure}
+\else
+  \newcommand\figurename{Figure}
+\fi
+\ifdefined\tablename
+  \renewcommand*\tablename{Table}
+\else
+  \newcommand\tablename{Table}
+\fi
+}
+\@ifpackageloaded{float}{}{\usepackage{float}}
+\floatstyle{ruled}
+\@ifundefined{c@chapter}{\newfloat{codelisting}{h}{lop}}{\newfloat{codelisting}{h}{lop}[chapter]}
+\floatname{codelisting}{Listing}
+\newcommand*\listoflistings{\listof{codelisting}{List of Listings}}
+\makeatother
+\makeatletter
+\makeatother
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\@ifpackageloaded{subcaption}{}{\usepackage{subcaption}}
+\makeatother
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  pdftitle={Can Machine Learning Models Reliably Predict Rare Events?},
+  colorlinks=true,
+  linkcolor={blue},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={Blue},
+  pdfcreator={LaTeX via pandoc}}
+
+
+\title{Can Machine Learning Models Reliably Predict Rare Events?}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+
+\section{Introduction}\label{introduction}
+
+Fraudulent transactions, equipment failures, and major disease outbreaks
+are examples of events that may be rare but can have serious
+consequences. Take COVID-19 as an example. Using historical records, a
+2021 study estimated that an outbreak as severe as COVID-19 or worse
+could occur about once every 130 years on average. The researchers
+measured severity by comparing annual deaths with the size of the
+world's population. An event can be unlikely in any one year and still
+be worth preparing for (\citeproc{ref-marani2021}{Marani et al. 2021}).
+
+Credit card fraud shows why predicting rare events can be hard to judge.
+Suppose 10 out of 1,000 transactions are fraudulent. A model that
+approves every transaction is 99\% accurate, but it misses all 10 cases
+of fraud. A second model could catch 8 of the 10 cases and also flag 20
+legitimate transactions. A bank deciding which transactions to review
+would want to know both how much fraud the model catches and how many
+alerts its staff would have to check.
+
+Rare events also give models fewer examples to learn from. In a training
+set of 1,000 transactions, a 5\% fraud rate gives the model about 50
+examples of fraud. At a 1\% rate, the same size training set gives it
+only about 10. With so few examples, it can be harder to tell which
+patterns will hold up in new data.
+
+This project asks what happens to model performance as events become
+rarer. We compare logistic regression, a random forest, XGBoost, and a
+multilayer perceptron. We measure how well each model ranks events, how
+alerts change with the probability cutoff, and how closely predicted
+risks match observed event rates. For example, if a model assigns a 10\%
+risk to a group of transactions, roughly 1 in 10 of them should turn out
+to be fraudulent.
+
+\section{Background}\label{background}
+
+\subsection{Models and software}\label{models-and-software}
+
+\emph{The Elements of Statistical Learning} explains how the models in
+this project work. Its chapters on trees show how a decision tree splits
+data into groups and how a random forest combines many trees to make
+predictions. It also explains the ideas behind logistic regression and
+neural networks, which helps us understand what kinds of patterns each
+model can learn (\citeproc{ref-hastie2009}{Hastie et al. 2009}).
+
+\emph{An Introduction to Statistical Learning: With Applications in
+Python} gives worked examples of fitting and testing models. Its
+classification and tree-based chapters show how to fit logistic
+regression and random forests and check their predictions on data set
+aside for testing. We use the same test data for the four models in each
+comparison (\citeproc{ref-james2023}{James et al. 2023}).
+
+Chen and Guestrin introduce XGBoost, which builds decision trees one at
+a time. Each new tree is added to improve the predictions made by the
+trees already in the model. This gives us a way to compare two
+approaches to using trees. XGBoost builds them in sequence, while a
+random forest averages predictions from separately built trees
+(\citeproc{ref-chen2016}{Chen and Guestrin 2016}).
+
+The analysis uses R. The logistic regression baseline is fit with
+\texttt{glm()}, and the other models share the same test-set evaluation.
+
+\subsection{Rare events and model
+evaluation}\label{rare-events-and-model-evaluation}
+
+King and Zeng studied what happens when logistic regression is fitted to
+data with very few cases of the event being predicted. They found that
+the usual method can give probability estimates that are too low,
+especially when the number of observed events is small. This gives us a
+reason to check the model's probability estimates at each event rate
+(\citeproc{ref-king2001}{King and Zeng 2001}).
+
+He and Garcia review ways to learn from data where one outcome occurs
+much more often than the other. They explain why overall accuracy can
+hide missed cases and describe ways to give rare cases more influence
+during training, such as changing the mix of cases or giving some
+mistakes more weight. We first compare the four models on the original
+training data, then test undersampling and recalibration
+(\citeproc{ref-he2009}{He and Garcia 2009}).
+
+Saito and Rehmsmeier compare two ways of judging how models rank cases.
+They show that a model can have a low false alarm rate and still produce
+many false alerts when ordinary cases greatly outnumber rare ones. A
+precision--recall curve shows what share of alerts are correct at
+different levels of detection. With a random ranking, the expected
+precision is simply the share of cases that are actual events, so we use
+a different reference line at each event rate
+(\citeproc{ref-saito2015}{Saito and Rehmsmeier 2015}).
+
+\subsection{Datasets}\label{datasets}
+
+The main study uses simulated data with event rates of about 20\%, 10\%,
+5\%, and 1\%. We adjust the intercept in the model that generates the
+outcomes to change the overall event rate while keeping the sample size
+and the way the inputs affect the outcome fixed. At each event rate, we
+repeat the comparison 50 times. The four models share the same training
+and test sets within each run. This lets us estimate average performance
+and see how much it varies from one sample to another.
+
+For real-data validation, we use the \emph{Credit Card Fraud Detection}
+dataset from the Machine Learning Group at the Université libre de
+Bruxelles. It contains 284,807 transactions over two days in September
+2013, of which 492, or about 0.17\%, were labeled as fraud. The data
+include the time and amount of each transaction and 28 inputs
+transformed to protect confidential information. The dataset lets us
+test whether the patterns we see in the simulations also appear in real
+transactions, where fraud is even rarer
+(\citeproc{ref-ulb_fraud}{Machine Learning Group, Université libre de
+Bruxelles, n.d.}).
+
+Dal Pozzolo and colleagues used this fraud dataset to study what happens
+when some legitimate transactions are removed from the training data.
+They showed that changing the mix of cases can change the predicted
+probabilities even when the order of the predictions stays the same.
+This helps explain why we check both how well the models rank cases and
+how closely their predictions match observed fraud rates in the
+follow-up (\citeproc{ref-dalpoz2015}{Dal Pozzolo et al. 2015}).
+
+\section{Methods}\label{methods}
+
+\subsection{Simulation design}\label{simulation-design}
+
+Each of 50 independent repetitions generates 5,000 rows with five
+independent standard normal predictors. The outcomes follow a Bernoulli
+distribution with log-odds given by an intercept plus
+\(x_1 - 0.8x_2 + 0.6x_3 + 0.4x_4\). The nonlinear scenario adds
+\(1.2x_1x_2 + 0.8(x_3^2-1)\). In each scenario the intercept is solved
+numerically to match the \textbf{mean event probability} to 20\%, 10\%,
+5\%, or 1\%. Realized rates vary. Within a repetition the two scenarios
+and four rates share predictor draws, uniform outcome draws, and an
+80/20 train--test split. All four models receive the same five features,
+including the noise feature \(x_5\).
+
+We compare logistic regression with main effects, a 150-tree probability
+forest, XGBoost with 100 rounds of depth-three trees and learning rate
+0.1, and a multilayer perceptron (MLP) with eight hidden units and
+weight decay of 0.1. The MLP centers and scales predictors using
+training statistics. These settings are fixed across experiments. The
+primary models use the original training class mix.
+
+\subsection{Evaluation}\label{evaluation}
+
+ROC AUC measures ranking with half credit for ties. Average precision
+(AP) is the sum of precision weighted by each increase in recall, with
+ties grouped at a single threshold. The test event rate is the
+horizontal reference for random ranking. Brier score is mean squared
+probability error. Brier skill is
+\(1 - \mathrm{Brier}/\mathrm{Brier}_{\mathrm{constant}}\), where the
+constant prediction uses the original training event rate. Positive
+skill indicates lower error than the constant prediction.
+
+Tables show means and approximate 95\% Monte Carlo \(t\) intervals
+across repetitions. AP differences subtract logistic regression's AP on
+the same test set before averaging. The intervals describe simulation
+variability in the estimated means and are unadjusted for multiple
+comparisons.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{source}\NormalTok{(}\StringTok{"scripts/rare\_events.R"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{simulation }\OtherTok{\textless{}{-}} \FunctionTok{run\_simulations}\NormalTok{(}\AttributeTok{n\_repetitions =} \DecValTok{50}\NormalTok{L)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+Growing trees.. Progress: 86%. Estimated remaining time: 6 seconds.
+Growing trees.. Progress: 89%. Estimated remaining time: 17 seconds.
+\end{verbatim}
+
+\section{Simulation results}\label{simulation-results}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.0441}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1765}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.3088}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2500}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2206}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Target rate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean training events
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean test events
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean test rate
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+4 & 0.20 & 803.02 & 199.14 & 0.199 \\
+3 & 0.10 & 403.20 & 99.68 & 0.100 \\
+2 & 0.05 & 196.78 & 48.60 & 0.049 \\
+1 & 0.01 & 39.68 & 8.56 & 0.009 \\
+\end{longtable}
+}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0822}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1370}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1438}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1438}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1849}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1438}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1644}}@{}}
+\caption{Linear simulation across 50 repetitions.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Target rate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ROC AUC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+AP
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+AP difference vs.~logistic
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Brier
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Brier skill
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Target rate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ROC AUC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+AP
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+AP difference vs.~logistic
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Brier
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Brier skill
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+20\% & Logistic regression & 0.815 {[}0.811, 0.819{]} & 0.554 {[}0.543,
+0.565{]} & 0.000 {[}0.000, 0.000{]} & 0.122 {[}0.121, 0.124{]} & 0.233
+{[}0.224, 0.241{]} \\
+20\% & Random forest & 0.788 {[}0.783, 0.793{]} & 0.509 {[}0.498,
+0.520{]} & -0.045 {[}-0.050, -0.039{]} & 0.129 {[}0.127, 0.131{]} &
+0.191 {[}0.182, 0.200{]} \\
+20\% & XGBoost & 0.803 {[}0.798, 0.807{]} & 0.529 {[}0.518, 0.539{]} &
+-0.025 {[}-0.030, -0.020{]} & 0.126 {[}0.124, 0.128{]} & 0.211 {[}0.202,
+0.219{]} \\
+20\% & MLP & 0.806 {[}0.802, 0.811{]} & 0.536 {[}0.525, 0.546{]} &
+-0.018 {[}-0.022, -0.014{]} & 0.125 {[}0.123, 0.127{]} & 0.215 {[}0.206,
+0.225{]} \\
+10\% & Logistic regression & 0.825 {[}0.820, 0.830{]} & 0.406 {[}0.394,
+0.417{]} & 0.000 {[}0.000, 0.000{]} & 0.074 {[}0.072, 0.075{]} & 0.179
+{[}0.171, 0.187{]} \\
+10\% & Random forest & 0.791 {[}0.785, 0.797{]} & 0.353 {[}0.341,
+0.365{]} & -0.053 {[}-0.059, -0.047{]} & 0.078 {[}0.076, 0.079{]} &
+0.135 {[}0.126, 0.145{]} \\
+10\% & XGBoost & 0.809 {[}0.804, 0.815{]} & 0.372 {[}0.359, 0.386{]} &
+-0.033 {[}-0.039, -0.027{]} & 0.076 {[}0.074, 0.078{]} & 0.153 {[}0.143,
+0.163{]} \\
+10\% & MLP & 0.813 {[}0.808, 0.818{]} & 0.374 {[}0.363, 0.386{]} &
+-0.031 {[}-0.036, -0.026{]} & 0.076 {[}0.074, 0.077{]} & 0.155 {[}0.146,
+0.164{]} \\
+5\% & Logistic regression & 0.835 {[}0.829, 0.842{]} & 0.288 {[}0.272,
+0.304{]} & 0.000 {[}0.000, 0.000{]} & 0.040 {[}0.039, 0.042{]} & 0.127
+{[}0.116, 0.137{]} \\
+5\% & Random forest & 0.786 {[}0.776, 0.796{]} & 0.232 {[}0.219,
+0.244{]} & -0.056 {[}-0.065, -0.048{]} & 0.042 {[}0.041, 0.044{]} &
+0.082 {[}0.073, 0.092{]} \\
+5\% & XGBoost & 0.806 {[}0.796, 0.815{]} & 0.245 {[}0.230, 0.260{]} &
+-0.043 {[}-0.051, -0.035{]} & 0.042 {[}0.041, 0.043{]} & 0.092 {[}0.082,
+0.103{]} \\
+5\% & MLP & 0.814 {[}0.807, 0.822{]} & 0.247 {[}0.232, 0.263{]} & -0.040
+{[}-0.048, -0.033{]} & 0.042 {[}0.040, 0.043{]} & 0.097 {[}0.085,
+0.108{]} \\
+1\% & Logistic regression & 0.824 {[}0.802, 0.846{]} & 0.120 {[}0.095,
+0.144{]} & 0.000 {[}0.000, 0.000{]} & 0.008 {[}0.008, 0.009{]} & 0.017
+{[}-0.003, 0.036{]} \\
+1\% & Random forest & 0.716 {[}0.692, 0.741{]} & 0.069 {[}0.049,
+0.088{]} & -0.051 {[}-0.071, -0.031{]} & 0.009 {[}0.008, 0.009{]} &
+-0.041 {[}-0.066, -0.017{]} \\
+1\% & XGBoost & 0.767 {[}0.747, 0.787{]} & 0.078 {[}0.059, 0.097{]} &
+-0.042 {[}-0.061, -0.023{]} & 0.009 {[}0.008, 0.009{]} & -0.027
+{[}-0.056, 0.002{]} \\
+1\% & MLP & 0.770 {[}0.747, 0.792{]} & 0.085 {[}0.065, 0.104{]} & -0.035
+{[}-0.057, -0.014{]} & 0.009 {[}0.008, 0.009{]} & -0.026 {[}-0.054,
+0.002{]} \\
+\end{longtable}
+
+For logistic regression in the linear simulation, mean AP fell from
+0.554 at 20\% prevalence to 0.120 at 1\%. Mean ROC AUC changed from
+0.815 to 0.824. At 1\%, the highest mean AP was 0.120, achieved by
+Logistic regression. The MLP reached its iteration limit in 4 of 400
+primary fits and returned a constant score in 0 fits. All predictions
+are included.
+
+\begin{figure}
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{Rare_Events_files/figure-pdf/fig-precision-recall-1.pdf}}
+
+}
+
+\caption{\label{fig-precision-recall}Mean precision at fixed recall
+levels in the linear simulation. The dashed line is mean observed test
+prevalence. AP in the table is calculated separately within each
+repetition.}
+
+\end{figure}%
+
+\subsection{Decision thresholds and
+calibration}\label{decision-thresholds-and-calibration}
+
+The next plots pool the linear 1\% test predictions across repetitions.
+The cutoffs illustrate operating trade-offs. They were fixed for
+display, and no cutoff was selected on test data. Precision is undefined
+where there are zero alerts. Calibration bins report an observed event
+fraction against the average predicted probability in the bin.
+
+\begin{figure}
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{Rare_Events_files/figure-pdf/fig-thresholds-1.pdf}}
+
+}
+
+\caption{\label{fig-thresholds}At 1\% target prevalence, raising the
+cutoff changes detection, correct alerts, and review volume.}
+
+\end{figure}%
+
+\begin{figure}
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{Rare_Events_files/figure-pdf/fig-calibration-1.pdf}}
+
+}
+
+\caption{\label{fig-calibration}Calibration at 1\% target prevalence.
+The diagonal represents perfect calibration. The second panel magnifies
+the low-risk range.}
+
+\end{figure}%
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2836}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2985}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2090}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1194}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.0896}}@{}}
+\caption{Number of test predictions supporting each calibration
+bin.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Predicted risk bin
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Logistic regression
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Random forest
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+XGBoost
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+MLP
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Predicted risk bin
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Logistic regression
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Random forest
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+XGBoost
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+MLP
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+{[}0,0.003{]} & 22964 & 32460 & 29968 & 28840 \\
+(0.003,0.01{]} & 15175 & 6823 & 11303 & 10937 \\
+(0.01,0.03{]} & 8350 & 6005 & 5564 & 6470 \\
+(0.03,0.1{]} & 2988 & 3767 & 2456 & 2995 \\
+(0.1,0.25{]} & 453 & 826 & 582 & 645 \\
+(0.25,0.5{]} & 66 & 114 & 114 & 97 \\
+(0.5,1{]} & 4 & 5 & 13 & 16 \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2128}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2340}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1277}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.0851}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.3404}}@{}}
+\caption{Performance at the conventional 0.5 cutoff in the linear 1\%
+scenario.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean alerts per 1,000
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean recall
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean F1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Fraction of runs with no alerts
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean alerts per 1,000
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean recall
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean F1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Fraction of runs with no alerts
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Logistic regression & 0.08 & 0.002 & 0.003 & 0.92 \\
+MLP & 0.32 & 0.005 & 0.009 & 0.74 \\
+Random forest & 0.10 & 0.000 & 0.000 & 0.90 \\
+XGBoost & 0.26 & 0.007 & 0.011 & 0.78 \\
+\end{longtable}
+
+At the 0.5 cutoff, logistic regression raised no alerts in 46 of 50
+runs. The threshold curves show how many additional cases can be
+detected at lower cutoffs and the resulting review volume.
+
+\subsection{Nonlinear outcomes}\label{nonlinear-outcomes}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0839}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1399}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1469}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1469}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1888}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1469}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1469}}@{}}
+\caption{Nonlinear simulation across 50 repetitions.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Target rate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ROC AUC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+AP
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+AP difference vs.~logistic
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Brier
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Brier skill
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Target rate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ROC AUC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+AP
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+AP difference vs.~logistic
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Brier
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Brier skill
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+20\% & Logistic regression & 0.713 {[}0.708, 0.719{]} & 0.418 {[}0.408,
+0.428{]} & 0.000 {[}0.000, 0.000{]} & 0.141 {[}0.139, 0.143{]} & 0.110
+{[}0.105, 0.115{]} \\
+20\% & Random forest & 0.840 {[}0.836, 0.844{]} & 0.636 {[}0.627,
+0.644{]} & 0.218 {[}0.207, 0.229{]} & 0.110 {[}0.109, 0.112{]} & 0.306
+{[}0.298, 0.314{]} \\
+20\% & XGBoost & 0.849 {[}0.845, 0.853{]} & 0.646 {[}0.638, 0.655{]} &
+0.228 {[}0.219, 0.238{]} & 0.108 {[}0.107, 0.110{]} & 0.317 {[}0.309,
+0.324{]} \\
+20\% & MLP & 0.858 {[}0.855, 0.862{]} & 0.666 {[}0.658, 0.674{]} & 0.248
+{[}0.237, 0.259{]} & 0.105 {[}0.104, 0.107{]} & 0.337 {[}0.329,
+0.345{]} \\
+10\% & Logistic regression & 0.723 {[}0.715, 0.731{]} & 0.347 {[}0.334,
+0.360{]} & 0.000 {[}0.000, 0.000{]} & 0.078 {[}0.077, 0.080{]} & 0.116
+{[}0.110, 0.123{]} \\
+10\% & Random forest & 0.865 {[}0.860, 0.870{]} & 0.556 {[}0.543,
+0.569{]} & 0.209 {[}0.196, 0.222{]} & 0.062 {[}0.060, 0.063{]} & 0.305
+{[}0.294, 0.316{]} \\
+10\% & XGBoost & 0.876 {[}0.871, 0.880{]} & 0.565 {[}0.552, 0.578{]} &
+0.218 {[}0.204, 0.232{]} & 0.061 {[}0.060, 0.063{]} & 0.311 {[}0.299,
+0.322{]} \\
+10\% & MLP & 0.885 {[}0.881, 0.889{]} & 0.591 {[}0.579, 0.603{]} & 0.244
+{[}0.231, 0.256{]} & 0.059 {[}0.058, 0.061{]} & 0.333 {[}0.322,
+0.344{]} \\
+5\% & Logistic regression & 0.747 {[}0.732, 0.762{]} & 0.347 {[}0.329,
+0.366{]} & 0.000 {[}0.000, 0.000{]} & 0.040 {[}0.038, 0.041{]} & 0.134
+{[}0.124, 0.144{]} \\
+5\% & Random forest & 0.882 {[}0.875, 0.889{]} & 0.494 {[}0.477,
+0.511{]} & 0.147 {[}0.128, 0.166{]} & 0.033 {[}0.032, 0.034{]} & 0.286
+{[}0.272, 0.301{]} \\
+5\% & XGBoost & 0.901 {[}0.896, 0.907{]} & 0.513 {[}0.494, 0.532{]} &
+0.166 {[}0.147, 0.185{]} & 0.032 {[}0.031, 0.033{]} & 0.297 {[}0.280,
+0.314{]} \\
+5\% & MLP & 0.909 {[}0.903, 0.916{]} & 0.529 {[}0.511, 0.547{]} & 0.182
+{[}0.164, 0.200{]} & 0.032 {[}0.031, 0.033{]} & 0.309 {[}0.291,
+0.326{]} \\
+1\% & Logistic regression & 0.785 {[}0.754, 0.817{]} & 0.343 {[}0.298,
+0.388{]} & 0.000 {[}0.000, 0.000{]} & 0.008 {[}0.008, 0.009{]} & 0.138
+{[}0.117, 0.159{]} \\
+1\% & Random forest & 0.903 {[}0.887, 0.918{]} & 0.408 {[}0.368,
+0.448{]} & 0.065 {[}0.026, 0.104{]} & 0.008 {[}0.007, 0.008{]} & 0.221
+{[}0.188, 0.253{]} \\
+1\% & XGBoost & 0.928 {[}0.916, 0.939{]} & 0.389 {[}0.351, 0.427{]} &
+0.046 {[}0.005, 0.086{]} & 0.008 {[}0.007, 0.008{]} & 0.199 {[}0.162,
+0.236{]} \\
+1\% & MLP & 0.913 {[}0.895, 0.931{]} & 0.379 {[}0.340, 0.418{]} & 0.036
+{[}0.003, 0.069{]} & 0.008 {[}0.007, 0.008{]} & 0.198 {[}0.166,
+0.230{]} \\
+\end{longtable}
+
+At 1\% prevalence with nonlinear effects, Random forest achieved the
+highest mean AP (0.408). The paired AP differences above quantify how
+much each flexible model gained or lost relative to the logistic model
+with main effects.
+
+\subsection{Undersampling and post-hoc
+calibration}\label{undersampling-and-post-hoc-calibration}
+
+In the linear 1\% scenario, one-quarter of the training cases in each
+class were held aside for calibration. Both training variants use the
+remaining rows. The undersampled variant keeps all remaining events and
+randomly retains an equal number of non-events. The calibrated variant
+fits a logistic recalibration of the undersampled model's log-odds on
+the untouched holdout, with a small penalty on the slope. All three
+variants are evaluated on the original test cases.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1130}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1186}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1186}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1186}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1186}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1186}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1186}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1751}}@{}}
+\caption{Imbalance corrections on matched test sets at 1\%
+prevalence.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Original AP
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Undersampled AP
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Calibrated AP
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Original Brier
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Undersampled Brier
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Calibrated Brier
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Brier change after calibration
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Original AP
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Undersampled AP
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Calibrated AP
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Original Brier
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Undersampled Brier
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Calibrated Brier
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Brier change after calibration
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Logistic regression & 0.121 {[}0.097, 0.145{]} & 0.104 {[}0.082,
+0.126{]} & 0.104 {[}0.082, 0.126{]} & 0.008 {[}0.008, 0.009{]} & 0.180
+{[}0.171, 0.189{]} & 0.008 {[}0.008, 0.009{]} & -0.172 {[}-0.181,
+-0.163{]} \\
+Random forest & 0.063 {[}0.046, 0.079{]} & 0.061 {[}0.049, 0.073{]} &
+0.061 {[}0.049, 0.073{]} & 0.009 {[}0.008, 0.009{]} & 0.190 {[}0.183,
+0.197{]} & 0.008 {[}0.008, 0.009{]} & -0.182 {[}-0.189, -0.175{]} \\
+XGBoost & 0.066 {[}0.052, 0.080{]} & 0.058 {[}0.043, 0.073{]} & 0.058
+{[}0.043, 0.073{]} & 0.009 {[}0.008, 0.009{]} & 0.223 {[}0.213, 0.234{]}
+& 0.008 {[}0.008, 0.009{]} & -0.215 {[}-0.226, -0.204{]} \\
+MLP & 0.085 {[}0.068, 0.101{]} & 0.082 {[}0.064, 0.101{]} & 0.082
+{[}0.064, 0.101{]} & 0.009 {[}0.008, 0.009{]} & 0.191 {[}0.183, 0.200{]}
+& 0.008 {[}0.008, 0.009{]} & -0.183 {[}-0.191, -0.174{]} \\
+\end{longtable}
+
+On average, recalibration lowered Brier error relative to raw
+undersampling for 4 of four models. The recalibrated models beat their
+original-mix counterparts on Brier score in 3 of four comparisons.
+
+\section{Credit card fraud
+validation}\label{credit-card-fraud-validation}
+
+We order the ULB transactions by elapsed time and train on the earliest
+approximately 80\%. Transactions tied at the cutoff time stay together
+in training. The later transactions form the test set. We use the
+original event frequencies, the same four model configurations, and all
+30 available inputs. This single chronological split provides a
+real-data check with substantially fewer positive examples than the
+volume of transactions suggests (\citeproc{ref-ulb_fraud}{Machine
+Learning Group, Université libre de Bruxelles, n.d.}).
+
+The data file was absent during this render. The README describes how to
+supply the CSV or ZIP and run the validation.
+
+\section{Discussion}\label{discussion}
+
+Rare-event prediction has several distinct demands. Keeping a useful
+ranking as prevalence falls can still leave reviewers with less accurate
+alerts. Probability accuracy is a separate question, especially after
+changing the mix of cases during training. A fixed cutoff such as 0.5
+can miss cases even when a model ranks them above most non-events. The
+threshold plots express this trade-off in terms of precision, recall,
+F1, and the number of alerts per 1,000 cases.
+
+Model complexity matters in relation to the data-generating process. The
+linear simulation gives a correctly specified logistic model, while the
+nonlinear scenario omits genuine effects from that model. The paired
+comparisons apply to the fixed configurations studied here. In the
+secondary experiment, undersampling trades fewer non-events for a much
+higher training event rate. Comparing raw and recalibrated Brier scores
+on the same test cases shows how much of the probability error can be
+recovered by recalibration.
+
+The simulation changes prevalence and the number of positive examples
+together. It uses independent, fully observed inputs and stable outcome
+relationships. The credit card study covers only two days and evaluates
+one chronological holdout. The project cannot establish performance
+under longer-term drift or quantify the value of alerts without the
+costs of missed cases and manual review.
+
+\subsection{Reproducibility}\label{reproducibility}
+
+The report used R 4.6.2, ranger 0.18.0, XGBoost 3.2.1.1, and nnet
+7.3.21. The simulation seeds, model settings, and evaluation functions
+are in \url{scripts/rare_events.R}.
+
+\section*{References}\label{references}
+\addcontentsline{toc}{section}{References}
+
+\protect\phantomsection\label{refs}
+\begin{CSLReferences}{1}{1}
+\bibitem[\citeproctext]{ref-chen2016}
+Chen, Tianqi, and Carlos Guestrin. 2016. {``{XGBoost}: A Scalable Tree
+Boosting System.''} \emph{Proceedings of the 22nd ACM SIGKDD
+International Conference on Knowledge Discovery and Data Mining},
+785--94. \url{https://doi.org/10.1145/2939672.2939785}.
+
+\bibitem[\citeproctext]{ref-dalpoz2015}
+Dal Pozzolo, Andrea, Olivier Caelen, Reid A. Johnson, and Gianluca
+Bontempi. 2015. {``Calibrating Probability with Undersampling for
+Unbalanced Classification.''} \emph{2015 IEEE Symposium Series on
+Computational Intelligence}, 159--66.
+\url{https://doi.org/10.1109/SSCI.2015.33}.
+
+\bibitem[\citeproctext]{ref-hastie2009}
+Hastie, Trevor, Robert Tibshirani, and Jerome Friedman. 2009. \emph{The
+Elements of Statistical Learning: Data Mining, Inference, and
+Prediction}. 2nd ed. Springer.
+\url{https://doi.org/10.1007/978-0-387-84858-7}.
+
+\bibitem[\citeproctext]{ref-he2009}
+He, Haibo, and Edwardo A. Garcia. 2009. {``Learning from Imbalanced
+Data.''} \emph{IEEE Transactions on Knowledge and Data Engineering} 21
+(9): 1263--84. \url{https://doi.org/10.1109/TKDE.2008.239}.
+
+\bibitem[\citeproctext]{ref-james2023}
+James, Gareth, Daniela Witten, Trevor Hastie, Robert Tibshirani, and
+Jonathan Taylor. 2023. \emph{An Introduction to Statistical Learning:
+With Applications in {Python}}. Springer.
+\url{https://www.statlearning.com/}.
+
+\bibitem[\citeproctext]{ref-king2001}
+King, Gary, and Langche Zeng. 2001. {``Logistic Regression in Rare
+Events Data.''} \emph{Political Analysis} 9 (2): 137--63.
+\url{https://doi.org/10.1093/oxfordjournals.pan.a004868}.
+
+\bibitem[\citeproctext]{ref-ulb_fraud}
+Machine Learning Group, Université libre de Bruxelles. n.d. \emph{Credit
+Card Fraud Detection}. Kaggle dataset.
+\url{https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud}.
+
+\bibitem[\citeproctext]{ref-marani2021}
+Marani, Marco, Gabriel G. Katul, William K. Pan, and Anthony J.
+Parolari. 2021. {``Intensity and Frequency of Extreme Novel
+Epidemics.''} \emph{Proceedings of the National Academy of Sciences} 118
+(35): e2105482118. \url{https://doi.org/10.1073/pnas.2105482118}.
+
+\bibitem[\citeproctext]{ref-saito2015}
+Saito, Takaya, and Marc Rehmsmeier. 2015. {``The Precision-Recall Plot
+Is More Informative Than the {ROC} Plot When Evaluating Binary
+Classifiers on Imbalanced Datasets.''} \emph{PLOS ONE} 10 (3): e0118432.
+\url{https://doi.org/10.1371/journal.pone.0118432}.
+
+\end{CSLReferences}
+
+
+
+
+\end{document}
