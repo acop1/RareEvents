@@ -268,7 +268,7 @@ fraud_fingerprint <- if (file.exists(fraud_path)) unname(tools::md5sum(fraud_pat
 
 ```{r}
 #| label: fraud-validation
-#| echo: false
+#| include: false
 #| cache: true
 #| cache.extra: !expr c(fraud_fingerprint, tools::md5sum("scripts/rare_events.R"))
 if (file.exists(fraud_path)) {
@@ -293,10 +293,12 @@ if (file.exists(fraud_path)) {
 #| echo: false
 if (file.exists(fraud_path)) {
   print(knitr::kable(fraud_counts, digits = 5))
-  cat("\n\n")
-  print(knitr::kable(fraud_metrics, digits = 5,
-    col.names = c("Model", "ROC AUC", "AP", "Brier", "Brier skill",
-                  "Alerts at 0.5", "Precision", "Recall", "F1")))
+  cat("\n\n**Ranking and probability accuracy on the fraud test set**\n\n")
+  print(knitr::kable(fraud_metrics[, 1:5], digits = 5,
+    col.names = c("Model", "ROC AUC", "Average precision", "Brier score", "Brier skill")))
+  cat("\n\n**Fraud alerts at a probability cutoff of 0.5**\n\n")
+  print(knitr::kable(fraud_metrics[, c(1, 6:9)], digits = 5,
+    col.names = c("Model", "Alerts", "Precision", "Recall", "F1 score")))
   best <- fraud_metrics[which.max(fraud_metrics$ap), ]
   cat(sprintf("\n\n%s had the highest test AP (%.3f), compared with a random-ranking reference of %.4f. The MLP %s its convergence criterion.\n",
               best$model, best$ap, fraud_counts$Prevalence[2],
