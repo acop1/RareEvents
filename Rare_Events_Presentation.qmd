@@ -1,0 +1,149 @@
+---
+title: "Can Machine Learning Models Reliably Predict Rare Events?"
+subtitle: "By Ken Kabeya and Aneesh Koppolu"
+format:
+  revealjs:
+    theme: simple
+    width: 1280
+    height: 720
+    margin: 0.07
+    slide-number: c/t
+    transition: none
+    auto-stretch: false
+---
+
+## 99% accuracy can miss every event
+
+In 1,000 transactions with **10 frauds**, approving every transaction gives **99% accuracy** and catches **0 of 10 frauds**.
+
+**Research question:** What changes when the event rate falls from 10% to 1%, and does the answer depend on how the inputs affect risk?
+
+::: {.notes}
+Start with the 1,000 transactions. Getting the 990 legitimate ones right earns a high accuracy score even though the model never catches fraud. A bank needs to know whether the true frauds rise to the top, whether the risks are believable, and how many frauds would be caught at a cutoff. That motivates three separate measures. Our main evidence comes from the simulation, where we can control the overall event rate and the form of the risk.
+:::
+
+## A controlled comparison
+
+| | Linear log-odds | Nonlinear log-odds |
+|:--|:--|:--|
+| **10% target** | About 500 events | About 500 events |
+| **1% target** | About 50 events | About 50 events |
+
+- **50 repetitions** of 5,000 rows with five independent normal inputs.
+- Each repetition uses **4,000 training rows** and **1,000 test rows**.
+- The nonlinear score adds an interaction x~1~x~2~ and a squared term x~3~².
+
+::: {.notes}
+The table counts are expected across the full 5,000 rows before the split. In every repetition the inputs are new draws from the standard normal distribution, and the coefficients are fixed design choices. In the linear scenario we use a weighted sum of four inputs. The fifth is a noise feature. In the nonlinear scenario, the sign and strength of the contribution from one input can depend on another, and the squared term allows risk to rise at both extremes. All three models are given the same five inputs and the same test cases within each condition.
+:::
+
+## From inputs to one observed outcome {.smaller}
+
+1. **Score row 39.** Its four weighted inputs give a linear score of **1.359**.
+2. **Set the intercept.** Find the value of *a* for which the average of σ(*a* + *s*~i~) across all rows equals the target.
+3. **Draw the outcome.** Row 39 is an event if its uniform draw, **0.1274**, falls below its risk.
+
+| Linear target | Intercept *a* | Row 39 risk σ(*a* + 1.359) | Outcome |
+|:--|--:|--:|:--|
+| 10% | −2.936 | 17.12% | Event |
+| 1% | −5.672 | 1.32% | Non-event |
+
+::: {.notes}
+Read the example left to right. The score is 0.577 − 0.8(−1.063) + 0.6(−0.171) + 0.4(0.085), about 1.359. The 10% target belongs to the whole sample. Row 39 can have a 17% risk because it scores above many other rows. Trying an intercept of −2 gives an average risk of 18.77%. Trying −4 gives 4.37%. The solver lands at roughly −2.936. The uniform draw is lower than 17.12% but higher than 1.32%, so the row switches from event to non-event. The realized counts across all rows were 499 and 47, compared with the expected 500 and 50.
+:::
+
+## Why use this simulation design?
+
+- **Change prevalence directly.** Shift the intercept and keep the predictor effects fixed within each scenario.
+- **Find the intercept reliably.** The mean risk rises steadily with the intercept, so a bracketed solver can find where it equals the target.
+- **Compare the same rows.** Reuse the inputs, uniform draws, and test assignments so comparisons are less affected by chance differences between samples.
+
+::: {.notes}
+Using the same uniform number preserves each condition's Bernoulli probability. Within the same score formula, a row that is a positive at 1% is also a positive at 10%. As the probability drops, a label switches only when it crosses that row's draw. This pairing is an application of common random numbers, discussed by Glasserman and Yao. Van den Goorbergh and colleagues give a close precedent: normal inputs, logistic event probabilities, and numerical targets including 10% and 1%. Our design fixes the predictor effects and solves only for the intercept, then compares a linear and nonlinear score. Holding the sample size fixed also means the rarer condition has fewer positive training examples.
+:::
+
+## Three ways to estimate risk
+
+| Model | How it makes a prediction |
+|:--|:--|
+| **Logistic regression** | Converts a weighted sum of the original inputs into a probability. |
+| **Random forest** | Averages the event probabilities from 150 trees. Each tree splits rows into groups. |
+| **Multilayer perceptron (MLP)** | Learns eight nonlinear combinations of the inputs and combines them into a probability. |
+
+::: {.notes}
+Logistic regression has the right form for the linear scenario and provides a baseline. In the forest, a tree might first split on x2 and then use different x1 cutoffs on the two branches. That gives it a way to capture an interaction. A tree estimates a probability as the fraction of events in its final group, and the forest averages these estimates. The MLP learns features with sigmoid hidden units rather than using the raw inputs directly in the final score. Its greater flexibility gives it a chance to learn the nonlinear terms, although the number of positive examples becomes much smaller at 1%.
+:::
+
+## Three questions for each model
+
+| Measure | Question | How to read it |
+|:--|:--|:--|
+| **Average precision (AP)** | Are true events near the top of the ranking? | Compare it with the event rate. |
+| **Brier skill** | Do the probabilities improve on a constant base-rate prediction? | Positive values mean less squared error. |
+| **Recall** | What share of events does the cutoff catch? | Eight of ten caught is 80% recall. |
+
+::: {.notes}
+AP gives weight to the precision at each step where recall increases. It reflects how many false alerts accumulate before we find the events. Its reference falls from around 0.10 to around 0.01 as events become rarer. Brier skill compares the model's mean squared probability error with always predicting the training event rate. A skill of 0.20 means 20% less squared error. Recall answers a narrower question about a specific cutoff. A model can have good AP and still have zero recall at a cutoff that is too high.
+:::
+
+## Linear outcomes favor logistic regression {.smaller}
+
+![](presentation-figures/fig-linear-pr-1.png){fig-alt="Two precision–recall plots for the linear scenario. Logistic regression has the highest mean AP at both 10% and 1% target prevalence." width=85%}
+
+At the 1% target, mean AP was **0.120** for logistic regression, **0.069** for the forest, and **0.085** for the MLP.
+
+::: {.notes}
+The left panel is the 10% condition and the right panel is the 1% condition. At any point, moving right means finding more events, and moving up means a higher share of correct alerts. The gray line is the observed event rate. Logistic regression had the highest mean AP in both panels. At 10%, its mean AP was 0.406, compared with 0.120 at 1%. Even the smaller value is well above its own random-ranking reference. This scenario gives logistic regression the right form for the log-odds.
+:::
+
+## Nonlinear effects change the ranking
+
+![](presentation-figures/fig-nonlinear-pr-1.png){fig-alt="Two precision–recall plots for nonlinear outcomes. MLP has the highest mean AP at 10%, and random forest has the highest mean AP at 1%." width=90%}
+
+The **MLP** led at 10% (AP **0.590**). The **random forest** led at 1% (AP **0.408**).
+
+::: {.notes}
+Here the interaction and squared term are part of the true risk formula. The fitted logistic regression still has only a weighted sum of the five original inputs. In the 1% panel, the forest has higher precision over much of the middle of the recall range. Logistic regression has mean AP 0.343 and the MLP has 0.379. These are rankings by mean performance for these specific settings. The report gives uncertainty intervals across repetitions, so avoid claiming that one model wins in every run or on every rare-events dataset.
+:::
+
+## A 0.5 cutoff catches almost no linear events
+
+![](presentation-figures/fig-linear-recall-1.png){fig-alt="Recall plotted against the alert cutoff for the three models in the linear 1% condition. Recall falls toward zero as the cutoff approaches 0.5." width=68%}
+
+::: {.notes}
+The x-axis is on a log scale. The right edge is 0.5. All three approaches catch almost none of the linear 1% events at that cutoff even though the ranking curves showed signal. Lower cutoffs increase recall. Choose a cutoff based on the cost of missed cases and the capacity to review alerts. Recall alone cannot tell us how many false alerts that decision will create. This plot pools predictions across runs; the recall numbers in the paper average the individual runs.
+:::
+
+## Do predicted risks match observed rates? {.smaller}
+
+![](presentation-figures/fig-nonlinear-calibration-1.png){fig-alt="Nonlinear 1% calibration plots compare mean predicted probabilities with observed event fractions. The second panel zooms in on low risks." width=85%}
+
+At the nonlinear 1% target, forest Brier skill was **0.221**, about **22% less squared error** than the base-rate prediction.
+
+::: {.notes}
+The dashed diagonal means predicted and observed risk agree. Each point summarizes a bin of predictions, and the right panel zooms in where most rare-event risks lie. Points above the diagonal show underprediction in that bin. Points below show overprediction. The Brier skill compares overall probability error, while this plot shows where the predicted risks differ from observed frequencies. In the separate linear 1% undersampling experiment, recalibration improved mean Brier skill relative to raw undersampling for all three models.
+:::
+
+## What the simulation shows
+
+- With linear log-odds, **logistic regression** had the highest mean AP at both rates.
+- With nonlinear log-odds, the **MLP** and **random forest** led in different conditions.
+- A useful ranking can still catch few events at a **0.5 cutoff**.
+
+These results describe the fixed sample size, risk formulas, and model settings studied here.
+
+::: {.notes}
+Close by answering the research question. Strong rare-event predictions are possible in these simulations, but the best model depends on the form of the risk relationship, and the cutoff still matters. At a fixed sample size, reducing prevalence also reduces the number of positives available for training. Our clean, independent inputs and two risk formulas cannot capture every real dataset. The paper's credit-card validation requires a separate dataset file, so the results presented here are from the controlled simulation.
+:::
+
+## Selected references {.smaller}
+
+- Simulation precedent. [Van den Goorbergh et al. (2022)](https://doi.org/10.1093/jamia/ocac093)
+- Common random numbers. [Glasserman and Yao (1992)](https://doi.org/10.1287/mnsc.38.6.884)
+- Logistic regression, random forests, and neural networks. [Hastie, Tibshirani, and Friedman (2009)](https://doi.org/10.1007/978-0-387-84858-7)
+- Precision–recall evaluation. [Saito and Rehmsmeier (2015)](https://doi.org/10.1371/journal.pone.0118432)
+- Brier score and Brier skill. [Bradley, Schwartz, and Hashino (2008)](https://doi.org/10.1175/2007WAF2007049.1)
+
+::: {.notes}
+The paper contains the full references and more detail about the simulation and metrics. If asked about the source of the generator, distinguish the published precedent for the general simulation design from the particular coefficients, nonlinear terms, and paired comparisons used in this project.
+:::
