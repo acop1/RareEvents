@@ -262,7 +262,12 @@ We order the ULB transactions by elapsed time and train on the earliest approxim
 ```{r}
 #| label: fraud-input
 #| include: false
-fraud_path <- Sys.getenv("RARE_EVENTS_FRAUD_CSV", unset = "data/creditcard.csv")
+fraud_default <- if (file.exists("data/creditcard.csv")) {
+  "data/creditcard.csv"
+} else {
+  "data/creditcardfraud.zip"
+}
+fraud_path <- Sys.getenv("RARE_EVENTS_FRAUD_CSV", unset = fraud_default)
 fraud_fingerprint <- if (file.exists(fraud_path)) unname(tools::md5sum(fraud_path)) else NA_character_
 ```
 

@@ -886,7 +886,123 @@ Figure&nbsp;3: Calibration at 1% target prevalence. The diagonal represents perf
 <section id="credit-card-fraud-validation" class="level1" data-number="5">
 <h1 data-number="5"><span class="header-section-number">5</span> Credit card fraud validation</h1>
 <p>We order the ULB transactions by elapsed time and train on the earliest approximately 80%. Transactions tied at the cutoff time stay together in training. The later transactions form the test set. We use the original event frequencies, the same four model configurations, and all 30 available inputs. This single chronological split provides a real-data check with substantially fewer positive examples than the volume of transactions suggests <span class="citation" data-cites="ulb_fraud">(<a href="#ref-ulb_fraud" role="doc-biblioref">Machine Learning Group, Université libre de Bruxelles, n.d.</a>)</span>.</p>
-<p>The data file was absent during this render. The README describes how to supply the CSV or ZIP and run the validation.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Split</th>
+<th style="text-align: right;">Transactions</th>
+<th style="text-align: right;">Events</th>
+<th style="text-align: right;">Prevalence</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Train</td>
+<td style="text-align: right;">227845</td>
+<td style="text-align: right;">417</td>
+<td style="text-align: right;">0.00183</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Test</td>
+<td style="text-align: right;">56962</td>
+<td style="text-align: right;">75</td>
+<td style="text-align: right;">0.00132</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ranking and probability accuracy on the fraud test set</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 28%">
+<col style="width: 11%">
+<col style="width: 25%">
+<col style="width: 17%">
+<col style="width: 17%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Model</th>
+<th style="text-align: right;">ROC AUC</th>
+<th style="text-align: right;">Average precision</th>
+<th style="text-align: right;">Brier score</th>
+<th style="text-align: right;">Brier skill</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Logistic regression</td>
+<td style="text-align: right;">0.97469</td>
+<td style="text-align: right;">0.73648</td>
+<td style="text-align: right;">0.00057</td>
+<td style="text-align: right;">0.56593</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Random forest</td>
+<td style="text-align: right;">0.96798</td>
+<td style="text-align: right;">0.78961</td>
+<td style="text-align: right;">0.00042</td>
+<td style="text-align: right;">0.68004</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">XGBoost</td>
+<td style="text-align: right;">0.97184</td>
+<td style="text-align: right;">0.61850</td>
+<td style="text-align: right;">0.00059</td>
+<td style="text-align: right;">0.55274</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">0.50000</td>
+<td style="text-align: right;">0.00132</td>
+<td style="text-align: right;">0.00132</td>
+<td style="text-align: right;">-0.00112</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fraud alerts at a probability cutoff of 0.5</strong></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Model</th>
+<th style="text-align: right;">Alerts</th>
+<th style="text-align: right;">Precision</th>
+<th style="text-align: right;">Recall</th>
+<th style="text-align: right;">F1 score</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Logistic regression</td>
+<td style="text-align: right;">46</td>
+<td style="text-align: right;">0.91304</td>
+<td style="text-align: right;">0.56000</td>
+<td style="text-align: right;">0.69421</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Random forest</td>
+<td style="text-align: right;">53</td>
+<td style="text-align: right;">0.98113</td>
+<td style="text-align: right;">0.69333</td>
+<td style="text-align: right;">0.81250</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">XGBoost</td>
+<td style="text-align: right;">55</td>
+<td style="text-align: right;">0.85455</td>
+<td style="text-align: right;">0.62667</td>
+<td style="text-align: right;">0.72308</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MLP</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">0.00000</td>
+<td style="text-align: right;">0.00000</td>
+</tr>
+</tbody>
+</table>
+<p>Random forest had the highest test AP (0.790), compared with a random-ranking reference of 0.0013. The MLP met its convergence criterion.</p>
+<p>The MLP assigned the same score to every test case, so its ROC AUC was 0.5 and its AP equaled the test event rate. This result describes the fixed fit used here.</p>
 </section>
 <section id="discussion" class="level1" data-number="6">
 <h1 data-number="6"><span class="header-section-number">6</span> Discussion</h1>

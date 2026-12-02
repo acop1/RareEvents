@@ -10,7 +10,9 @@ Install R and Quarto, then install the R dependencies with this command.
 Rscript -e 'install.packages(c("knitr", "rmarkdown", "ranger", "xgboost", "nnet"), repos = "https://cloud.r-project.org")'
 ```
 
-For the real-data section, download the [ULB Credit Card Fraud Detection dataset](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) and extract `creditcard.csv` into `data/`. You can also point `RARE_EVENTS_FRAUD_CSV` to the CSV or to the original ZIP containing `creditcard.csv`.
+The fraud validation reads `data/creditcardfraud.zip` directly. If you have an extracted copy at `data/creditcard.csv`, the report uses it first. To use a different copy, set `RARE_EVENTS_FRAUD_CSV` to the path to the CSV or ZIP.
+
+The archive contains the original [Credit Card Fraud Detection dataset](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) from the Machine Learning Group at the Université libre de Bruxelles and Worldline. The database is licensed under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) and its contents under the [Database Contents License 1.0](https://opendatacommons.org/licenses/dbcl/1-0/).
 
 Run these commands from the repository root.
 
