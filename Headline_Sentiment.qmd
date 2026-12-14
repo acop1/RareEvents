@@ -1,0 +1,115 @@
+---
+title: "Has Negative Sentiment Increased in New York Times Headlines?"
+subtitle: "An analysis of the 2020–2026 archive and annotated sample"
+author: Eric Zhang, Ken Kabeya & Aneesh Koppolu
+format: pdf
+  html:
+    toc: true
+    number-sections: true
+---
+
+# Abstract {.unnumbered}
+
+With recent events such as the COVID pandemic and the downturn of the economy there are plenty of reasons for overall happiness to be low in the United States. This project aims to evaluate the change in negative sentiment in news headlines during this decade (2020-2026) using the pre-trained sentiment classifier XLM-RLnews-8, and examine whether the trends reported by Rozado et.al have persisted. The New York Times 100 year news headline dataset provides \~30,000 unique news article headlines written from 2020-2026 and will be used to examine the fluctuation in negative news sentiment. By hand labeling a subset of these articles as either having positive, negative or neutral sentiment we can then evaluate the performance of the sentiment classifier using metrics such as accuracy and F1-score. Finally, if the model is deemed appropriate the goal is to apply it to a larger set of news articles and report on if the proportion of negative news headlines serves as new evidence for Rozado et.al original observations.
+
+# Introduction
+
+In response to the findings in the 2026 Happiness Report, Journalist Derek Thompson claims that negative news article headlines can be attributed to declining happiness ratings especially in English speaking countries after 2020. Further research by Rozado et.al reveals that news headline sentiment has been increasing negative from 2000-2019. Motivated by this information, this project will investigate the change in news article sentiment within the current decade, particularly the period following Rozado et.al original study (2020-2026), using the pre-trained news sentiment classifier XLM-RLnews-8. We will evaluate its effectiveness in classifying articles by measuring precision, macro F1 score, recall and accuracy. Then assuming the classifier performs at a reasonable level it will be used to measure the change in the proportion of negative sentiment news article headlines from 2020-2026. In particular, can we calculate this difference, and how does this provide new evidence for or against Rozado et.al’s observation that negative news sentiment headlines have become more prevalent from 2000-2019 ?
+
+The [nyt_100y_news_headlines](https://huggingface.co/datasets/bguzzo2k/nyt_100y_news_headlines) dataset provides \~30,000 unique news article headlines written either from 2020-2026 by the New York Times. By hand labeling a subset of these articles as either positive, negative, or neutral sentiment we can then train our classifier. Focusing our date range to 2020-26 news articles we can evaluate the change in sentiment after Rozado et.als original article and provide insights into if the trends observed have persisted in the 2020s.
+
+# Motivation and prior research
+
+The *World Happiness Report 2026* and Thompson’s essay motivate the focus on the 2020s. The study asks how often headlines convey negative sentiment. Evaluating a relationship with well-being would require information about what people read and how their well-being changed. [World Happiness Report 2026](https://www.worldhappiness.report/ed/2026/international-evidence-on-happiness-and-social-media/) · [Thompson, 2026](https://www.derekthompson.org/p/if-americas-so-rich-howd-it-get-so)
+
+Rozado, Hughes, and Halberstadt analyzed more than 23 million headlines from 47 outlets and reported that average headline sentiment became more negative between 2000 and 2019. Their primary sentiment result concerned an average sentiment score. This study instead measures the share of headlines assigned to the negative class. A rise in that share would be consistent in direction with the earlier finding within one newspaper. The different outcome, model, and outlet coverage limit direct comparisons of magnitude. [Rozado et al., 2022](https://doi.org/10.1371/journal.pone.0276367)
+
+Online publication also gives outlets a reason to pay attention to which headlines readers choose. In randomized headline tests run by Upworthy, Robertson et al. found that negative wording increased clicks on average. These results motivate studying negativity in online headlines, but the Times headline archive contains no randomized wording variations or readership data. [Robertson et al., 2023](https://doi.org/10.1038/s41562-023-01538-4)
+
+# Data and methods
+
+## Corpus and coverage
+
+The corpus corresponds to *New York Times 100 Years of News Headlines*, published as `bguzzo2k/nyt_100y_news_headlines`. The public dataset’s timestamp field extends into January 2026. The project notebook filters the working data to publication years 2020 through 2026 and drops the exported index column. It uses the headline text as the model input and publication year to summarize change. The pasted export omits the data-loading code, so the exact dataset revision and the date-to-year conversion could not be verified. [Dataset card](https://huggingface.co/datasets/bguzzo2k/nyt_100y_news_headlines)
+
+The displayed counts sum to 296,584 records. The distinct-headline expression returns 284,690, which is the number of distinct non-missing strings under pandas’ default counting behavior. This output supersedes the approximate 30,000 figure carried over from the original draft in the abstract and introduction. The code samples rows from the filtered data, so repeat headline text can contribute more than once to the study, and the distinct string count should not be interpreted as a verified count of distinct articles.
+
+| Publication year | Corpus records | Annotated records |
+|------------------|---------------:|------------------:|
+| 2020             |         55,493 |               832 |
+| 2021             |         54,529 |               818 |
+| 2022             |         48,707 |               731 |
+| 2023             |         46,043 |               691 |
+| 2024             |         48,696 |               730 |
+| 2025             |         42,539 |               638 |
+| 2026 (partial)   |            577 |                 9 |
+| **Total**        |    **296,584** |         **4,449** |
+
+## Annotation and class definitions
+
+The notebook samples 1.5% of the records within each year using random seed 342, exports a CSV per year for annotation, and combines the annotated files. Sampling within each year gives every year a place in the sample. Using a common fraction keeps the sample roughly proportional to publication volume, leaving 2026 with just nine annotations. The export records numerical sentiment scores. It does not document the annotation rubric, number of annotators, or inter-annotator agreement.
+
+| Headline score                | Class    | Code |
+|-------------------------------|----------|-----:|
+| At or below −0.5              | Negative |   −1 |
+| Strictly between −0.5 and 0.5 | Neutral  |    0 |
+| At or above 0.5               | Positive |    1 |
+
+The symmetric cutoffs keep scores close to zero from being labeled positive or negative on the basis of weak polarity. The same magnitude is required in both directions, and values exactly at the boundaries are assigned their respective polarity. These cutoffs are a design choice. The notebook provides no evidence that 0.5 was empirically optimal or that its interpretation was consistent across annotators. These thresholds define the reference labels. The classifiers predict the resulting categories directly.
+
+## Train–test split
+
+The notebook calls scikit-learn’s `train_test_split` with an 80% training share and random seed 342. For 4,449 records, this yields 3,559 training and 890 test examples. Keeping most of the labeled examples for training gives the models more opportunities to learn sentiment cues while reserving a common holdout for performance comparisons. The shared split also means both models are evaluated against the same reference judgments. The split is random at the row level and is not stratified by year or class. Its scores would describe performance on a retrospective mixture of years. Repeated headline strings may occur in both partitions, and scarce classes or years may have limited test support.
+
+## TF–IDF logistic regression
+
+The baseline pipeline fits a TF–IDF vectorizer with English stop-word removal and a unigram–bigram range to the training headlines. TF–IDF gives more weight to terms that are informative across the corpus. Unigrams capture individual sentiment cues, and bigrams can capture short phrases that change meaning in combination. Stop-word removal reduces the influence of common function words, though it can also remove words important to negation. Logistic regression provides a relatively inexpensive supervised comparison using these sparse features. The notebook sets a maximum of 1,000 iterations. Fitting the vectorizer inside the training pipeline keeps test-set term frequencies and vocabulary out of training.
+
+The notebook proposes three follow-up checks. A most-frequent-class predictor would show what a model can achieve from class frequencies alone. Comparing unigrams, unigrams plus bigrams, and all n-grams up to length three would show whether phrase context helps or whether rarer features make the model less stable. Repeated splits would show sensitivity to the original partition. These checks appear as notes in the export. If used to select a model, they should be performed within the training data so that the holdout still provides an independent comparison.
+
+## XLM-RLnews-8
+
+XLM-RLnews-8 is based on XLM-RoBERTa-Large, was adapted to multilingual news, and was fine-tuned for three-way sentiment classification. The news adaptation and direct support for positive, neutral, and negative sentiment motivate its use on Times headlines. Compared with a bag of words and short phrases, a contextual model can use word order and surrounding language to interpret a sentiment cue. The project notebook loads the released checkpoint and specifies full fine-tuning on the Times training labels to adapt the model to the project’s headline corpus and annotation scheme. [Di Nuovo et al., 2024](https://doi.org/10.1007/978-3-031-70242-6_3) · [Released checkpoint](https://huggingface.co/nuovoel/xlm-rlnews-8)
+
+The notebook uses the XLM-RoBERTa-Large tokenizer and pads or truncates each headline to 64 tokens. This length bounds computation for short texts, though the export does not report how many headlines would be truncated. The training code updates all weights over two epochs using AdamW, a learning rate of $2 \times 10^{-5}$, weight decay of 0.01, and a linear schedule with 10% warmup. It uses single-example training batches, accumulates gradients over eight batches, and uses gradient checkpointing and mixed precision to reduce memory use. The labels are mapped from −1, 0, and 1 to output indices 0, 1, and 2. At evaluation, the highest logit determines the predicted class.
+
+## Model evaluation and annual sentiment
+
+Accuracy is the share of test examples assigned the reference label. It is easy to interpret but can be dominated by the most common class. Precision measures how often a predicted class agrees with the reference, and recall measures how often the model recovers that reference class. Class-level F1 balances precision and recall. Macro-F1 averages the class-level F1 scores equally, making it the main comparison when weaker performance on a smaller class could be hidden by accuracy. The notebook also computes macro-averaged precision and recall and includes code for reporting the transformer’s class-level scores.
+
+The notebook explores average annotation scores and year-by-class counts. The quantity closest to the research question is the annual proportion of annotated headlines labeled negative. Using proportions makes the years comparable despite differences in the number sampled. A corpus-wide extension would score every eligible headline with a validated model. To answer the introductory question about 2020–2026, it would use original timestamps to calculate the percentage-point difference between the available dates in January 2026 and the same dates in January 2020. It would also report annual shares for 2020–2025 to show whether any endpoint difference reflects a broader pattern. Before interpreting that difference, the model’s negative-class recall and false-positive rate should be checked. The number of negative predictions can be biased if false positives and false negatives occur at different rates, and changes in those rates can resemble a trend. The matched-date comparison would describe early January only. The nine available 2026 annotations offer limited evidence about model error in that window.
+
+# Results
+
+The notebook establishes the size and coverage of the sample. The six years from 2020 to 2025 have 42,539 to 55,493 corpus records and 638 to 832 annotations each. The 2026 extract has 577 records and nine annotations. Each individual annotation changes the 2026 negative share by about 11 percentage points, making it particularly sensitive to a handful of headlines.
+
+The notebook contains code to plot annual mean annotation scores and class counts, but the pasted export does not include the plot values or the sentiment-count table. The baseline fit and model comparison likewise have no displayed numerical results. The environment output shows that CUDA was unavailable, and the transformer training cell explicitly requires it. The export therefore does not establish that fine-tuning completed or that the results CSV was created. Model accuracy, macro-F1, and changes in negative sentiment cannot be recovered from the available output.
+
+# Discussion
+
+An increase across several years would be consistent in direction with Rozado et al.’s finding for the earlier period. An increase concentrated in one year would support a narrower claim about that period. A decline could reflect the choice of 2020 as the starting point, shifts in the events receiving coverage, or changes in framing. Changes in the average numeric sentiment score can also occur without an equivalent change in the proportion below the negative cutoff. Examining both summaries would help distinguish shifts in how negative headlines are from shifts in how often they are negative.
+
+## Limitations
+
+- **One outlet and a different measure.** The study concerns records from one newspaper. Rozado et al. analyzed many outlets and used a different model and sentiment summary, so the trend magnitudes cannot be directly compared.
+- **Partial coverage.** The 2026 extract covers only early January and may reflect a particular news cycle. It cannot characterize the full year.
+- **Annotation uncertainty.** Sentiment can depend on irony, quotations, or which part of a mixed headline readers emphasize. The available records do not establish inter-annotator reliability, and alternative cutoffs could change the class mix.
+- **Evaluation design.** The single random split provides limited information about sensitivity to the seed, repeated text, and performance in individual years. Differential classification errors may bias a trend even when aggregate macro-F1 is acceptable.
+- **Framing and event mix.** More headlines about harmful events could increase negativity even if the newspaper’s wording practices stayed constant. The available data cannot isolate changes in presentation from changes in the stories being covered.
+- **Audience effects.** The study counts published headlines and contains no measures of readership, individual exposure, or well-being. It cannot estimate whether headline sentiment changed readers’ happiness.
+
+# Future Work
+
+# Conclusion
+
+The project assembled 4,449 annotated records and developed a comparison between a TF–IDF logistic regression baseline and a news-adapted transformer. The observed coverage supports a comparison of annual sentiment from 2020 to 2025 and a narrower matched-date comparison between early January 2020 and early January 2026. The available notebook establishes the analysis design and sample sizes. Annual class counts and held-out model results are still needed to determine whether negative headlines became more prevalent.
+
+# References {.unnumbered}
+
+- Di Nuovo, E., Cartier, E., & De Longueville, B. (2024). *Meet XLM-RLnews-8*. [Conference paper](https://doi.org/10.1007/978-3-031-70242-6_3)
+- Garcia, A. *The business of negativity*. [Medium essay](https://medium.com/change-your-mind/the-negativity-business-why-headlines-are-getting-darker-9583b178d7f7)
+- bguzzo2k. *New York Times 100 Years of News Headlines*. [Hugging Face dataset card](https://huggingface.co/datasets/bguzzo2k/nyt_100y_news_headlines)
+- Robertson, C. E., et al. (2023). Negativity drives online news consumption. *Nature Human Behaviour*. [Article](https://doi.org/10.1038/s41562-023-01538-4)
+- Rozado, D., Hughes, R., & Halberstadt, J. (2022). Longitudinal analysis of sentiment and emotion in news media headlines using automated labelling with Transformer language models. *PLOS ONE*. [Article](https://doi.org/10.1371/journal.pone.0276367)
+- Thompson, D. (2026, April 23). *If America’s so rich, how’d it get so sad?* [Essay](https://www.derekthompson.org/p/if-americas-so-rich-howd-it-get-so)
+- *World Happiness Report 2026*. (2026). [International evidence on happiness and social media](https://www.worldhappiness.report/ed/2026/international-evidence-on-happiness-and-social-media/)

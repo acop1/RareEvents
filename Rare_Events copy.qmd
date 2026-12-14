@@ -1,9 +1,10 @@
 ---
 title: "Can Machine Learning Models Reliably Predict Rare Events?"
+author: ["Ken Kabeya", "Aneesh Koppolu"]
 format:
   html:
-    toc: true
-    number-sections: true
+    toc: false
+    number-sections: false
 bibliography: references.bib
 link-citations: true
 references:
@@ -77,59 +78,63 @@ This project asks how model performance changes when the event rate drops from 1
 
 ## Models and software
 
-*The Elements of Statistical Learning* explains how the models in this project work. Its chapters on trees show how a decision tree splits data into groups and how a random forest combines many trees to make predictions. It also explains the ideas behind logistic regression and neural networks, which helps us understand what kinds of patterns each model can learn [@hastie2009].
+We picked logistic regression as our starting point because we could write down exactly how each input affects the predicted log-odds. We were curious whether a random forest or a neural network would do better when the effect of one input depended on another. @hastie2009 explain how trees and neural networks can learn these kinds of patterns.
 
-*An Introduction to Statistical Learning: With Applications in Python* gives worked examples of fitting and testing models. Its classification and tree-based chapters show how to fit logistic regression and random forests and check their predictions on data set aside for testing. We use the same test data for the three models in each comparison [@james2023].
-
-The analysis uses R. We fit logistic regression with `glm()`, the probability forest with `ranger()`, and the neural network with `nnet()`. The Methods section explains how each model turns the same inputs into a probability.
+We wrote the code in R and used `glm()` for logistic regression, `ranger()` for the random forest, and `nnet()` for the MLP. Following the approach in @james2023, we set aside test data before training. We gave all three models the same test rows so we could compare their predictions directly.
 
 ## Rare events and model evaluation
 
-King and Zeng studied what happens when logistic regression is fitted to data with very few cases of the event being predicted. They found that the usual method can give probability estimates that are too low, especially when the number of observed events is small. This gives us a reason to check the model's probability estimates at each event rate [@king2001].
+At a 10% event rate, we expect about 100 events in 1,000 training rows. At 1%, we expect only 10. @king2001 found that logistic regression can underestimate event probabilities when there are very few events. That gave us a reason to check whether the probabilities matched what actually happened in the test data.
 
-He and Garcia review ways to learn from data where one outcome occurs much more often than the other. They explain why overall accuracy can hide missed cases and describe ways to give rare cases more influence during training, such as changing the mix of cases or giving some mistakes more weight. We first compare the three models on the original training data, then test undersampling and recalibration [@he2009].
+One way to give rare cases more influence during training is to randomly remove some of the more common cases. @he2009 discuss this approach, called undersampling. We tried it and then checked how much it changed the probabilities.
 
-Saito and Rehmsmeier compare two ways of judging how models rank cases. They show that a model can have a low false alarm rate and still produce many false alerts when ordinary cases greatly outnumber rare ones. A precision–recall curve shows what share of alerts are correct at different levels of detection. With a random ranking, the expected precision is simply the share of cases that are actual events, so we use a different reference line at each event rate [@saito2015].
+The example in our introduction also shows why we used precision and recall. The model caught 8 out of 10 fraud cases, so its recall was 80%. Only 8 of its 28 alerts were correct, so its precision was about 29%. As @saito2015 explain, looking at both numbers helps us see how many false alarms come with catching more cases.
 
 ## Datasets
 
-The simulation results in this report focus on two target event rates, 10% and 1%, for both linear and nonlinear outcomes. Because we generate these data ourselves, we know which inputs affect risk and can compare the models under the same conditions. The full data-generation steps are described below.
+We generated our own data so we would know exactly which inputs mattered. We tried both a linear and a nonlinear formula at each event rate. Then we checked whether the same models worked well on a dataset where we didn't know the formula behind the outcomes.
 
-For real-data validation, we use the *Credit Card Fraud Detection* dataset from the Machine Learning Group at the Université libre de Bruxelles. It contains 284,807 transactions over two days in September 2013, of which 492, or about 0.17%, were labeled as fraud. The data include the time and amount of each transaction and 28 inputs transformed to protect confidential information. The dataset lets us test whether the patterns we see in the simulations also appear in real transactions, where fraud is even rarer [@ulb_fraud].
+We used the *Credit Card Fraud Detection* dataset from the Université libre de Bruxelles [@ulb_fraud]. It covers two days in September 2013. Only 492 of the 284,807 transactions were fraudulent, or about 0.17%. Each transaction has a time, an amount, and 28 other features that were transformed to protect private information.
 
-Dal Pozzolo and colleagues used this fraud dataset to study what happens when some legitimate transactions are removed from the training data. They showed that changing the mix of cases can change the predicted probabilities even when the order of the predictions stays the same. This helps explain why we check both how well the models rank cases and how closely their predictions match observed fraud rates in the follow-up [@dalpoz2015].
+@dalpoz2015 studied undersampling on this dataset. They showed that a model can keep transactions in the same order while giving them different probabilities. For example, changing two scores from 0.05 and 0.10 to 0.40 and 0.60 keeps the second transaction ahead of the first, but now it crosses a cutoff of 0.5.
 
 # Methods
 
 ## Simulation design
 
-Each of the 50 repetitions follows the same steps.
+We ran the simulation 50 times. In each run, we generated 5,000 rows with five independent inputs drawn from a standard normal distribution. We left $x_5$ out of both risk formulas but still gave it to the models. That way, the models had to work with one feature that carried no useful information.
 
-1. **Draw the inputs.** Generate 5,000 rows. In each row, draw five inputs independently from the standard normal distribution, which has mean 0 and standard deviation 1. The values of the inputs change from run to run. The coefficients and the terms in the formulas below are fixed choices that create two examples with different kinds of patterns.
+For the linear case, we multiplied each of the first four inputs by a fixed weight and added the results.
 
-2. **Give each row a risk score.** For a row $i$, the linear score adds up the separate contributions of the inputs:
-   $$
-   s_i^{\mathrm{linear}}=x_{i1}-0.8x_{i2}+0.6x_{i3}+0.4x_{i4}.
-   $$
-   The nonlinear score adds two terms:
-   $$
-   s_i^{\mathrm{nonlinear}}=s_i^{\mathrm{linear}}+1.2x_{i1}x_{i2}+0.8(x_{i3}^2-1).
-   $$
-   The product means that the effect of $x_1$ depends on the value of $x_2$. The square means that large positive and large negative values of $x_3$ both add risk through that term. Subtracting 1 centers the squared term at zero on average because a standard normal variable has mean square 1. The fifth input appears in the data given to the models but has no role in either score.
+$$
+s_i^{\mathrm{linear}}=x_{i1}-0.8x_{i2}+0.6x_{i3}+0.4x_{i4}.
+$$
 
-3. **Set the overall event rate.** An intercept $a$ shifts every row's log-odds by the same amount. The logistic function converts the resulting log-odds to a probability:
-   $$
-   \sigma(z)=\frac{1}{1+e^{-z}},\qquad p_i(a)=\sigma(a+s_i).
-   $$
-   The function $\sigma$ keeps the probabilities between 0 and 1. For each scenario and target rate $t$, the simulation finds the intercept that makes the average of the 5,000 probabilities equal to $t$:
-   $$
-   \frac{1}{5000}\sum_{i=1}^{5000}p_i(a)=t.
-   $$
-   Raising the intercept raises every probability, so the average rises as well. To find the intercept, the code starts with two values that bracket the answer. It subtracts the largest score from the target log-odds $\log[t/(1-t)]$ to get a lower bound, where even the highest-risk row has probability $t$. It subtracts the smallest score to get an upper bound, where even the lowest-risk row has probability $t$. R's root finder searches between those bounds until the average is close to the target. This sets the expected number of events to about 500 at 10% or 50 at 1% out of 5,000 rows.
+For the nonlinear case, we added an interaction and a squared term.
 
-4. **Draw an event for each row.** Independently draw a number $u_i$ uniformly between 0 and 1 for each row. Record an event ($Y_i=1$) if $u_i<p_i(a)$, and record a non-event ($Y_i=0$) otherwise. For example, if a row has a probability of 0.12, a draw of 0.09 gives an event and a draw of 0.40 gives a non-event. Exactly 12% of the interval from 0 to 1 is below 0.12, so this rule gives the row a 12% chance of an event. This is a Bernoulli draw. The total number of events varies from run to run because outcomes are drawn at random.
+$$
+s_i^{\mathrm{nonlinear}}=s_i^{\mathrm{linear}}+1.2x_{i1}x_{i2}+0.8(x_{i3}^2-1).
+$$
 
-5. **Split the rows and repeat.** Randomly select 1,000 distinct rows for testing and use the remaining 4,000 for training. This selection is made without using the outcome, so the realized event rates can differ between the training and test sets. Within a repetition, both scenarios and both reported rates use the same inputs, uniform draws, and row assignments. Sharing these draws makes comparisons less sensitive to chance differences between samples. Each new repetition uses a fresh set of draws. Within each condition, all three models train and test on the same rows.
+Now the effect of $x_1$ depends on $x_2$. Also, a large negative value of $x_3$ contributes just as much to the squared term as a large positive value of the same size. We subtracted 1 because the average squared value of a standard normal variable is 1.
+
+We used the logistic function to turn each score into a probability. The intercept $a$ lets us raise or lower the probabilities for all the rows at once.
+
+$$
+\sigma(z)=\frac{1}{1+e^{-z}},\qquad p_i(a)=\sigma(a+s_i).
+$$
+
+We wanted the average probability across the dataset to equal our target rate $t$. In code, that meant solving for $a$ in the following equation.
+
+$$
+\frac{1}{5000}\sum_{i=1}^{5000}p_i(a)=t.
+$$
+
+We gave R's root finder a range to search. For the lower bound, we subtracted the largest score from $\log[t/(1-t)]$. This puts even the highest probability at $t$. For the upper bound, we subtracted the smallest score instead. Since the average probability increases as $a$ increases, the answer falls between those bounds.
+
+To generate a label, we drew a random number $u_i$ uniformly between 0 and 1 for each row. If $u_i<p_i(a)$, we set $Y_i=1$. Otherwise, we set $Y_i=0$. For a probability of 0.12, a draw of 0.09 gives us an event and a draw of 0.40 gives us a non-event. This is a Bernoulli draw, so the actual event count varies from run to run.
+
+We randomly set aside 1,000 rows for testing and trained on the other 4,000. We chose the rows without looking at their labels, so the training and test sets could have slightly different event rates.
 
 ### Worked example from the first repetition
 
@@ -151,15 +156,15 @@ For the nonlinear scenario, the same row gets a score of about $1.359+1.2(0.577)
 
 ### Why we use this design
 
-The simulation lets us change the event rate while keeping the sample size, inputs, and risk formula fixed within each scenario. A bracketed root finder makes this practical. The target applies to the average of the individual probabilities, and the logistic function is nonlinear, so the log-odds of the target alone generally do not give the right intercept. The average rises steadily with the intercept, and the bounds in step 3 put the target between them. That gives the solver a reliable way to find the one intercept that reaches the desired **expected** rate while leaving the observed event count free to vary.
+We wanted to see what changed when we made events rarer. If we generated a completely new dataset for each rate, one model might get an easier test set just by chance. Instead, we reused the inputs, random draws, and train/test split within each run. We generated fresh ones for the next run. This technique is called common random numbers [@glasserman1992].
 
-Using the same uniform draw gives each row the same chance threshold across conditions. Each outcome still has its intended Bernoulli probability. Within a risk formula, lowering the target lowers every row's probability. A row can then go from event to non-event, as row 39 did, while any event at 1% is also an event at 10% in that run. Shared inputs, draws, and test assignments make comparisons less sensitive to chance differences between samples. Reusing draws this way is known as **common random numbers** [@glasserman1992].
+Row 39 shows how this works. Lowering the target rate lowered its probability enough to change its label. Within the same formula, every row that was an event at 1% was also an event at 10%.
 
-Van den Goorbergh and colleagues provide a close published precedent. They drew normal predictors, used a logistic function to assign event probabilities, and chose coefficients numerically for scenarios that included 10% and 1% event rates. Our study uses the same general approach but fixes the predictor coefficients within each scenario and solves only for the intercept. We use a linear score and a version with a product and a squared term to test whether the value of a more flexible model depends on how the inputs affect risk [@goorbergh2022].
+@goorbergh2022 also simulated outcomes using normal inputs and a logistic function at rates that included 10% and 1%. We kept the weights fixed within each formula and changed only the intercept. This let us make events rarer without changing which features mattered.
 
 ## Prediction models
 
-The simulation formula generates the outcomes. Afterward, each model sees only the inputs and the observed 0 or 1 outcomes in the training set. It learns its own prediction rule and applies it to the test inputs.
+We used the formulas above to create the labels. During training, the models only had access to the five inputs and the resulting 0 or 1 labels. We wanted to see how close each model could get to the original pattern from those examples alone.
 
 ### Logistic regression
 
@@ -176,7 +181,7 @@ $$
 -\sum_i\left[y_i\log\hat p(x_i)+(1-y_i)\log(1-\hat p(x_i))\right].
 $$ {#eq-log-loss}
 
-For an event, @eq-log-loss penalizes assigning a small probability to the event. For a non-event, it penalizes assigning a large one. This model is the baseline because it can represent the true log-odds in the linear scenario. In the nonlinear scenario it has only the original inputs, so its formula cannot represent the product and square terms directly. This gives us a clear reason to test whether a more flexible model helps [@hastie2009; @james2023].
+The loss in @eq-log-loss gets large when the model is confident and wrong. For example, predicting 0.01 for a row with an event gives a much larger penalty than predicting 0.80. We expected logistic regression to do well in the linear case because its equation has the same form as the one we used to generate the data. In the nonlinear case, we left the product and squared terms out of the model to see how much that would matter [@hastie2009; @james2023].
 
 ### Random forest
 
@@ -188,13 +193,13 @@ $$ {#eq-gini}
 
 In @eq-gini, the weights account for the sizes of the two groups. The tree repeats this process down its branches. If a new row ends up in a final group with two events among ten training rows, that tree predicts a probability of $2/10$.
 
-The forest builds 150 trees. Each uses a sample of training rows drawn with replacement, and each split considers a randomly chosen subset of the inputs. Averaging spreads the influence of any one sample or split across many trees:
+We trained 150 trees. For each tree, we sampled training rows with replacement. At each split, the tree could choose from a random subset of the features. To get the forest's prediction, we averaged the probabilities from all 150 trees [@wright2017].
 
 $$
 \hat p_{\mathrm{forest}}(x)=\frac{1}{150}\sum_{b=1}^{150}q_{A_b(x)},
 $$ {#eq-forest}
 
-where $A_b(x)$ in @eq-forest is the final group that contains $x$ in tree $b$. A branch can first split on $x_2$ and then use different splits on $x_1$ in each group. This is how the forest can capture an interaction without being given the product $x_1x_2$ as a feature. With few events, estimates in small final groups can still be noisy [@hastie2009; @wright2017].
+In @eq-forest, $A_b(x)$ is the leaf where row $x$ ends up in tree $b$. A tree can split on $x_2$ first and then use a different cutoff for $x_1$ on each branch. That lets it learn an interaction even though we never gave it $x_1x_2$ as an input. One downside is that a single event can change the estimate quite a bit in a small leaf [@hastie2009].
 
 ### Multilayer perceptron
 
@@ -206,15 +211,15 @@ h_k(x)=\sigma\!\left(a_k+\sum_j w_{kj}z_j\right),\quad k=1,\ldots,8,
 \hat p_{\mathrm{MLP}}(x)=\sigma\!\left(b+\sum_{k=1}^{8}v_kh_k(x)\right).
 $$ {#eq-mlp}
 
-In @eq-mlp, a hidden unit responds to a weighted combination of several inputs. Each unit can respond to a different combination. The output learns how much to use each of those responses. Because the hidden units apply a nonlinear function before the output combines them, changing one input can have a different effect depending on the values of the others.
+We can think of each hidden unit in @eq-mlp as a feature the network learns during training. Each unit combines the inputs using its own weights and passes the result through the logistic function. The output layer then combines those eight values to predict the probability of an event.
 
 The fit starts with random weights and uses numerical optimization to reduce the same loss as @eq-log-loss, plus a penalty of $0.1\sum_\ell\theta_\ell^2$ on the network weights. The penalty discourages large weights. The optimizer has a limit of 300 iterations. The MLP lets us test whether learning nonlinear features helps when only a small number of training rows are events [@hastie2009; @james2023].
 
 ## Evaluation
 
-We use three measures. They answer different questions about held-out predictions.
+For each model, we sorted the test rows by predicted risk. We checked how early we found the actual events, how close the probabilities were to the outcomes, and what happened when we used a cutoff to flag rows.
 
-### Average precision (AP) — are events near the top?
+### Average precision (AP)
 
 Sort test cases from highest to lowest predicted risk and add them to the alert list in groups of tied scores. At each group $k$, precision $P_k$ is the fraction of alerts that are actual events, and recall $R_k$ is the fraction of all events found so far. Average precision is
 
@@ -222,9 +227,9 @@ $$
 \mathrm{AP}=\sum_k (R_k-R_{k-1})P_k,\qquad R_0=0.
 $$ {#eq-ap}
 
-In @eq-ap, precision contributes when the list picks up new events. If many non-events appear early in the ranking, precision is low by the time the model reaches the true events. That is especially important at 1% prevalence, where a small fraction of non-events can still make up most alerts. The precision–recall plots use the observed event fraction as the random-ranking reference. Compare AP with that reference at each prevalence, since the reference also falls as events become rarer [@saito2015; @sklearn].
+Each time we find another event, @eq-ap gives credit based on the precision at that point [@sklearn]. A model gets a higher score if it finds events early, before we have to look through many false alarms. On each precision–recall plot, we draw a reference line at the fraction of test rows that are events. A random ranking would give us about 1% precision on a large dataset with a 1% event rate [@saito2015].
 
-### Brier skill — do the probabilities improve on the base rate?
+### Brier skill
 
 For predicted probabilities $\hat p_i$ and outcomes $y_i$, the Brier score is the mean squared probability error. We report Brier **skill**, which compares that error to assigning every test row the observed training event rate $\bar y_{\mathrm{train}}$:
 
@@ -234,9 +239,9 @@ $$
 {\sum_i(\bar y_{\mathrm{train}}-y_i)^2}.
 $$ {#eq-brier}
 
-A skill score of 0.20 in @eq-brier means 20% less squared error than the base-rate prediction. Zero means the errors are equal, and a negative value means the model did worse. The baseline matters because predictions close to zero can yield small raw errors when nearly all test rows are non-events. Calibration plots help explain the result by comparing mean predicted risk with the observed event rate in groups of predictions [@bradley2008].
+Suppose the training event rate is 1%. Our baseline predicts 0.01 for every test row. A Brier skill of 0.20 means the model reduced the average squared error by 20% compared with that baseline. A score of zero means they tied, and a negative score means the baseline did better [@bradley2008]. We also grouped similar predictions together to check calibration. If the model gives a group an average risk of 10%, we would expect about 1 in 10 rows in that group to be events.
 
-### Recall — how many events does a cutoff catch?
+### Recall at a given cutoff
 
 At cutoff $c$, the model flags rows with $\hat p_i\geq c$. Recall is
 
@@ -244,9 +249,9 @@ $$
 \mathrm{Recall}(c)=\frac{\sum_i y_i\,\mathbf{1}\{\hat p_i\geq c\}}{\sum_i y_i}.
 $$ {#eq-recall}
 
-In @eq-recall, the numerator counts the events flagged and the denominator counts all actual events. In our example with ten fraudulent transactions, catching eight gives 80% recall. Recall exposes missed events even when overall accuracy is high. It cannot tell us how many of the alerts were false, so we read it alongside AP and the precision–recall curves. Tables use the same cutoff of 0.5 for every model as a reference; the recall plot shows how detection changes at lower cutoffs [@saito2015].
+In our fraud example, @eq-recall gives us $8/10=0.80$. We would get the same recall if we caught those eight cases but flagged 200 legitimate transactions along the way. That's why we also look at precision [@saito2015]. We used a cutoff of 0.5 in the tables and tried lower cutoffs in the recall plot.
 
-Simulation tables show means and approximate 95% Monte Carlo $t$ intervals across repetitions. The intervals describe simulation variability in the estimated means and are unadjusted for multiple comparisons.
+We averaged the results over 50 runs. The brackets in the simulation tables show approximate 95% Monte Carlo $t$ intervals for those averages. We didn't adjust the intervals for multiple comparisons.
 
 ```{r}
 #| label: load-analysis
@@ -360,7 +365,9 @@ knitr::kable(results_table(linear), row.names = FALSE,
              caption = "Linear outcomes across 50 repetitions. Entries are mean [95% interval].")
 ```
 
-At the 1% target, `r linear_best$model` had the highest mean AP among the three models (`r sprintf("%.3f", linear_best$ap)`). Across both scenarios and both reported rates, the MLP met its stopping criterion in `r nrow(mlp_runs) - mlp_misses` of `r nrow(mlp_runs)` runs. The results include predictions from every run.
+At the 1% target, `r linear_best$model` had the highest mean AP among the three models (`r sprintf("%.3f", linear_best$ap)`). For logistic regression, mean AP dropped from 0.406 at the 10% rate to 0.120 at the 1% rate. At 1%, its mean recall was just 0.002 with a cutoff of 0.5. Even though it ranked some events near the top, it rarely gave them a probability high enough to trigger an alert.
+
+Across both scenarios and both reported rates, the MLP met its stopping criterion in `r nrow(mlp_runs) - mlp_misses` of `r nrow(mlp_runs)` runs. The results include predictions from every run.
 
 ```{r}
 #| label: fig-linear-pr
@@ -370,7 +377,7 @@ At the 1% target, `r linear_best$model` had the highest mean AP among the three 
 plot_pr("Linear", linear)
 ```
 
-The recall plot pools test predictions from the linear 1% runs. A lower cutoff can catch more events, while the precision–recall curves show the cost in false alerts. The plotted cutoffs illustrate the trade-off.
+We combined the test predictions from the linear 1% runs to see how many more events we could catch by lowering the cutoff. The recall plot shows how many we caught, and the precision–recall plot shows what fraction of our alerts were correct.
 
 ```{r}
 #| label: fig-linear-recall
@@ -403,7 +410,7 @@ knitr::kable(results_table(nonlinear), row.names = FALSE,
              caption = "Nonlinear outcomes across 50 repetitions. Entries are mean [95% interval].")
 ```
 
-At the 1% target with nonlinear effects, `r nonlinear_best$model` had the highest mean AP among the three models (`r sprintf("%.3f", nonlinear_best$ap)`). The ranking curves show where that advantage appears as more cases are flagged. The calibration plot checks whether the probabilities themselves agree with observed risks.
+At the 1% target with nonlinear effects, `r nonlinear_best$model` had the highest mean AP among the three models (`r sprintf("%.3f", nonlinear_best$ap)`). The MLP came close with a mean AP of 0.379. At the 0.5 cutoff, the random forest caught about one in five events on average.
 
 ```{r}
 #| label: fig-nonlinear-pr
@@ -421,9 +428,11 @@ plot_pr("Nonlinear", nonlinear)
 plot_calibration("Nonlinear")
 ```
 
-## Undersampling and post-hoc calibration
+## What happened when we undersampled the training data?
 
-In the linear 1% scenario, one-quarter of the training cases in each class were held aside for calibration. Both training variants use the remaining rows. The undersampled variant keeps all remaining events and randomly retains an equal number of non-events. The calibrated variant fits a logistic recalibration of the undersampled model's log-odds on the untouched holdout, with a small penalty on the slope. All three variants are evaluated on the original test cases.
+In the linear 1% case, we set aside a quarter of the events and a quarter of the non-events for calibration. We trained each model on the remaining data, then trained it again using all the remaining events and an equal number of randomly selected non-events. This changed the event rate the model saw during training from about 1% to 50%.
+
+To adjust the predictions, we fit a logistic regression on the calibration data using the undersampled model's predicted log-odds as the input. We added a small penalty on the slope. We tested the original, undersampled, and recalibrated predictions on the same test rows.
 
 ```{r}
 #| label: imbalance-comparison
@@ -446,11 +455,11 @@ skill_for <- function(variant_name) {
 recalibration_improved <- sum(skill_for("Undersampled + calibrated") > skill_for("Undersampled"))
 ```
 
-Recalibration improved mean Brier skill relative to raw undersampling for `r recalibration_improved` of the three models.
+After undersampling, every model had a mean Brier skill below $-22$. Even predicting the training event rate for every row would have worked much better. Recalibration improved mean Brier skill for `r if (recalibration_improved == 3) "all three models" else paste(recalibration_improved, "of the three models")`, bringing the scores back close to zero.
 
 # Credit card fraud validation
 
-We order the ULB transactions by elapsed time and train on the earliest approximately 80%. Transactions tied at the cutoff time stay together in training. The later transactions form the test set. We use the original event frequencies, the same four model configurations, and all 30 available inputs. This single chronological split provides a real-data check with substantially fewer positive examples than the volume of transactions suggests [@ulb_fraud].
+For the credit card data, we wanted to see how well a model trained on earlier transactions could predict fraud in later ones. We sorted the transactions by time and used roughly the first 80% for training. We kept transactions with the same timestamp at the split together in the training set. We tested on the remaining transactions using all 30 features and kept the original class proportions [@ulb_fraud].
 
 ```{r}
 #| label: fraud-input
@@ -493,7 +502,7 @@ if (file.exists(fraud_path)) {
   print(knitr::kable(fraud_counts, digits = 5))
   results <- fraud_metrics[match(reported_models, fraud_metrics$model),
                            c("model", "ap", "brier_skill", "recall")]
-  print(knitr::kable(results, digits = 5,
+  print(knitr::kable(results, row.names = FALSE, digits = 5,
                     col.names = c("Model", "Average precision", "Brier skill", "Recall at 0.5")))
   best <- results[which.max(results$ap), ]
   cat(sprintf("\n\n%s had the highest test AP (%.3f), compared with a random-ranking reference of %.4f. The MLP %s its stopping criterion.\n",
@@ -509,15 +518,17 @@ if (file.exists(fraud_path)) {
 
 # Discussion
 
-Rare-event prediction has several distinct demands. Keeping a useful ranking as prevalence falls can still leave reviewers with less accurate alerts. Probability accuracy is a separate question, especially after changing the mix of cases during training. A fixed cutoff such as 0.5 can miss cases even when a model ranks them above most non-events. The recall plot shows how detection changes with the cutoff, and the precision–recall plots show how often the resulting alerts are correct.
+Our answer depends on what we want the model to do. If we have time to review only a few transactions, we want fraud cases near the top of the ranking. If we flag every transaction with a predicted probability above 0.5, the actual values of those probabilities matter too. In the linear 1% simulation, logistic regression had the highest average precision, yet it missed almost every event at that cutoff.
 
-Model complexity matters in relation to the data-generating process. The linear simulation gives a correctly specified logistic model, while the nonlinear scenario omits genuine effects from that model. The paired comparisons apply to the fixed configurations studied here. In the secondary experiment, undersampling trades fewer non-events for a much higher training event rate. Comparing Brier skill on the same test cases shows whether recalibration improves probability accuracy.
+The random forest did best on average precision in the nonlinear 1% simulation. One possible reason is that a tree can learn different rules for different combinations of inputs. We could test that explanation by giving logistic regression the product and squared terms and running the comparison again.
 
-The simulation changes prevalence and the number of positive examples together. It uses independent, fully observed inputs and stable outcome relationships. The credit card study covers only two days and evaluates one chronological holdout. The project cannot establish performance under longer-term drift or quantify the value of alerts without the costs of missed cases and manual review.
+The fraud data gave us a surprise. The MLP finished training and met its stopping criterion, but it gave every test transaction the same score. It couldn't tell us which transactions to review first. The random forest caught 52 of the 75 fraud cases at the 0.5 cutoff. That difference is why we would check the predictions themselves before deciding that a training run went well.
+
+One limitation is that we kept the dataset size fixed. When we lowered the event rate, we also gave the models fewer events to learn from. A follow-up experiment could increase the number of rows at the 1% rate until the training sets have about the same number of events as the 10% runs. Our fraud dataset also covers just two days, so we don't know how well these models would work months later. To pick a cutoff for a bank, we'd also need to know the cost of missing fraud and how many alerts its staff can review.
 
 ## Reproducibility
 
-The report used R `r getRversion()`, ranger `r packageVersion("ranger")`, and nnet `r packageVersion("nnet")`. The comparisons use the original seeded simulation runs and their fitted predictions. The simulation seeds, model settings, and evaluation functions are in [scripts/rare_events.R](scripts/rare_events.R).
+We ran the analysis with R `r getRversion()`, ranger `r packageVersion("ranger")`, and nnet `r packageVersion("nnet")`. The simulation seeds, model settings, and evaluation functions are in [scripts/rare_events.R](scripts/rare_events.R).
 
 # References {.unnumbered}
 

@@ -128,11 +128,11 @@ The dashed diagonal means predicted and observed risk agree. Each point summariz
 
 We trained on earlier transactions and tested on **56,962 later transactions**, including **75 fraud cases**.
 
-| Model | Average precision |
-|:---------------------|------------------:|
-| Random forest | **0.790** |
-| Logistic regression | 0.736 |
-| Multilayer perceptron | 0.0013 |
+| Model                 | Average precision |
+|:----------------------|------------------:|
+| Random forest         |         **0.790** |
+| Logistic regression   |             0.736 |
+| Multilayer perceptron |            0.0013 |
 
 **Random ranking baseline:** 0.0013, the share of test transactions that were fraudulent.
 
